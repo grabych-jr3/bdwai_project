@@ -1,4 +1,5 @@
 using DormTickets.Api.Data;
+using DormTickets.Api.Dtos;
 using DormTickets.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -66,6 +67,18 @@ public class SqlTranslationTests : IDisposable
         AssertSql(ReportQueries.BuildingAxis(_db).ToQueryString(), "ORDER BY");
         AssertSql(ReportQueries.CategoryAxis(_db).ToQueryString(), "ORDER BY");
     }
+
+    [Fact]
+    public void Buildings_List_Translates() =>
+        AssertSql(_db.Buildings.AsNoTracking().OrderBy(b => b.Name)
+            .Select(b => new BuildingDto(b.Id, b.Name, b.Address,
+                b.Rooms.OrderBy(r => r.Floor).ThenBy(r => r.Number)
+                    .Select(r => new RoomDto(r.Id, r.BuildingId, r.Number, r.Floor)).ToList()))
+            .ToQueryString(), "ORDER BY");
+
+    [Fact]
+    public void Buildings_InUseCheck_Translates() =>
+        AssertSql(_db.Rooms.Where(r => r.BuildingId == 1 && (r.Residents.Any() || r.Tickets.Any())).ToQueryString(), "EXISTS");
 
     private static void AssertSql(string sql, string expectedFragment)
     {

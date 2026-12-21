@@ -33,4 +33,28 @@ public class BuildingsController : ControllerBase
         var created = await _buildings.CreateAsync(dto, ct);
         return CreatedAtAction(nameof(GetAll), new { id = created.Id }, created);
     }
+
+    /// <summary>Deletes a building and its (empty) rooms; 409 when any room has residents or tickets.</summary>
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await _buildings.DeleteAsync(id, ct);
+        return NoContent();
+    }
+
+    /// <summary>Adds a room to the building (number must be unique within the building).</summary>
+    [HttpPost("{id:int}/rooms")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(RoomDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RoomDto>> AddRoom(int id, RoomCreateDto dto, CancellationToken ct)
+    {
+        var room = await _buildings.AddRoomAsync(id, dto, ct);
+        return Created($"/api/rooms/{room.Id}", room);
+    }
 }
