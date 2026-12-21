@@ -124,7 +124,11 @@ export interface TicketDetails {
   statusHistory: StatusHistoryEntry[]
 }
 
+export type TicketScope = 'mine' | 'available'
+
 export interface TicketFilter {
+  /** Staff only: own tasks (default) or tickets free to take. */
+  scope?: TicketScope
   status?: TicketStatus | ''
   priority?: TicketPriority | ''
   buildingId?: number | ''

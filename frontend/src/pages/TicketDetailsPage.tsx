@@ -10,6 +10,7 @@ import {
   errorMessage,
   getTicket,
   getUsers,
+  takeTicket,
 } from '../api/client'
 import type { TicketDetails, TicketStatus, User } from '../api/types'
 import { PriorityBadge, StatusBadge } from '../components/Badges'
@@ -43,6 +44,13 @@ function TicketActions({ ticket, user, staff, busy, run, onDelete }: ActionsProp
     buttons.push(
       <button key="auto" className="btn" disabled={busy} onClick={() => run(() => assignTicket(id, null), 'Zgłoszenie przypisano automatycznie.')}>
         Przypisz automatycznie
+      </button>,
+    )
+  }
+  if (user.role === 'Staff' && status === 'New' && ticket.assigneeId === null) {
+    buttons.push(
+      <button key="take" className="btn" disabled={busy} onClick={() => run(() => takeTicket(id), 'Zgłoszenie zostało przypisane do Ciebie.')}>
+        Biorę to zgłoszenie
       </button>,
     )
   }
@@ -98,7 +106,8 @@ function TicketActions({ ticket, user, staff, busy, run, onDelete }: ActionsProp
     )
   }
 
-  const showAssignTo = isAdmin && status === 'New'
+  const showAssignTo = isAdmin && (status === 'New' || status === 'Assigned')
+  const reassigning = status === 'Assigned'
   if (buttons.length === 0 && !showAssignTo) {
     return null
   }
@@ -111,7 +120,7 @@ function TicketActions({ ticket, user, staff, busy, run, onDelete }: ActionsProp
         {showAssignTo && (
           <>
             <select value={staffId} onChange={(e) => setStaffId(e.target.value === '' ? '' : Number(e.target.value))} aria-label="Pracownik">
-              <option value="">Wybierz pracownika…</option>
+              <option value="">{reassigning ? 'Wybierz nowego pracownika…' : 'Wybierz pracownika…'}</option>
               {staff.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.fullName}
@@ -123,11 +132,11 @@ function TicketActions({ ticket, user, staff, busy, run, onDelete }: ActionsProp
               disabled={busy || staffId === ''}
               onClick={() => {
                 if (staffId !== '') {
-                  void run(() => assignTicket(id, staffId), 'Zgłoszenie przypisano.')
+                  void run(() => assignTicket(id, staffId), reassigning ? 'Zgłoszenie przypisano ponownie.' : 'Zgłoszenie przypisano.')
                 }
               }}
             >
-              Przypisz do…
+              {reassigning ? 'Przypisz ponownie' : 'Przypisz do…'}
             </button>
           </>
         )}
@@ -220,6 +229,8 @@ export function TicketDetailsPage() {
   }
 
   const t = ticket.data
+  // Staff may comment only on tickets assigned to them.
+  const canComment = user.role !== 'Staff' || t.assigneeId === user.id
   return (
     <>
       <p>
@@ -324,7 +335,10 @@ export function TicketDetailsPage() {
               <p>{c.content}</p>
             </div>
           ))}
-          {t.status !== 'Closed' && (
+          {t.status !== 'Closed' && !canComment && (
+            <p className="muted">Aby komentować to zgłoszenie, najpierw je weź.</p>
+          )}
+          {t.status !== 'Closed' && canComment && (
             <form className="form" onSubmit={handleComment}>
               <label className="field">
                 Nowy komentarz

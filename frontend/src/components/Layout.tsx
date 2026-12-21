@@ -17,7 +17,10 @@ function navFor(role: UserRole): NavItem[] {
         { to: '/tickets/new', label: 'Nowe zgłoszenie' },
       ]
     case 'Staff':
-      return [{ to: '/tickets', label: 'Moje zadania', end: true }]
+      return [
+        { to: '/tickets', label: 'Moje zadania', end: true },
+        { to: '/tickets/available', label: 'Do wzięcia' },
+      ]
     case 'Admin':
       return [
         { to: '/tickets', label: 'Wszystkie zgłoszenia', end: true },

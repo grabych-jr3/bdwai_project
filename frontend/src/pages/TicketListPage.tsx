@@ -12,7 +12,7 @@ import { formatDate, priorityLabels, priorityOptions, statusLabels, statusOption
 const loadBuildings = () => getBuildings()
 const loadCategories = () => getCategories()
 
-export function TicketListPage() {
+export function TicketListPage({ scope }: { scope?: 'available' }) {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [status, setStatus] = useState<TicketStatus | ''>('')
@@ -28,13 +28,19 @@ export function TicketListPage() {
   const role = user?.role
   const loader = useCallback(() => {
     // The API itself limits the list to the user's own tickets (resident) or assigned tickets (staff).
-    const filter: TicketFilter = { status, priority, buildingId, categoryId, search: debouncedSearch }
+    const filter: TicketFilter = { scope, status, priority, buildingId, categoryId, search: debouncedSearch }
     return getTickets(filter)
-  }, [status, priority, buildingId, categoryId, debouncedSearch])
+  }, [scope, status, priority, buildingId, categoryId, debouncedSearch])
   const tickets = useLoad(loader)
 
   const title =
-    role === 'Resident' ? 'Moje zgłoszenia' : role === 'Staff' ? 'Moje zadania' : 'Wszystkie zgłoszenia'
+    role === 'Resident'
+      ? 'Moje zgłoszenia'
+      : role === 'Staff'
+        ? scope === 'available'
+          ? 'Zgłoszenia do wzięcia'
+          : 'Moje zadania'
+        : 'Wszystkie zgłoszenia'
 
   return (
     <>
@@ -103,7 +109,7 @@ export function TicketListPage() {
 
       {tickets.error && <ErrorBanner message={tickets.error} />}
       {tickets.loading && !tickets.data && <Loading />}
-      {tickets.data && tickets.data.length === 0 && <Empty text="Brak zgłoszeń" />}
+      {tickets.data && tickets.data.length === 0 && <Empty text={scope === 'available' ? 'Brak zgłoszeń do wzięcia' : 'Brak zgłoszeń'} />}
       {tickets.data && tickets.data.length > 0 && (
         <div className="table-wrap">
           <table>

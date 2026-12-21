@@ -201,6 +201,7 @@ export const getTickets = (filter: TicketFilter = {}) =>
   request<TicketListItem[]>(
     'GET',
     `/tickets${buildQuery({
+      scope: filter.scope,
       status: filter.status,
       priority: filter.priority,
       buildingId: filter.buildingId,
@@ -219,6 +220,7 @@ export const changeTicketStatus = (id: number, status: TicketStatus) =>
   request<TicketDetails>('PATCH', `/tickets/${id}/status`, { status })
 export const assignTicket = (id: number, staffId: number | null) =>
   request<TicketDetails>('POST', `/tickets/${id}/assign`, { staffId })
+export const takeTicket = (id: number) => request<TicketDetails>('POST', `/tickets/${id}/take`)
 export const closeTicket = (id: number) => request<TicketDetails>('POST', `/tickets/${id}/close`)
 export const getComments = (id: number) => request<Comment[]>('GET', `/tickets/${id}/comments`)
 export const addComment = (id: number, dto: CommentCreate) =>

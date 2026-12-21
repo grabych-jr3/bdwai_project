@@ -36,6 +36,14 @@ function App() {
                 </RequireRole>
               }
             />
+            <Route
+              path="tickets/available"
+              element={
+                <RequireRole roles={['Staff']}>
+                  <TicketListPage scope="available" />
+                </RequireRole>
+              }
+            />
             <Route path="tickets/:id" element={<TicketDetailsPage />} />
             <Route
               path="tickets/:id/edit"
