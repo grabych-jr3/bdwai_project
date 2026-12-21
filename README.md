@@ -467,7 +467,7 @@ Szczegóły zgłoszenia (komentarze, historia statusów, akcje):
 
 ![Szczegóły zgłoszenia](docs/screenshots/szczegoly-zgloszenia.png)
 
-Raport (zrzut sprzed dodania raportu miesięcznego i macierzy):
+Raport:
 
 ![Raport](docs/screenshots/raport.png)
 
