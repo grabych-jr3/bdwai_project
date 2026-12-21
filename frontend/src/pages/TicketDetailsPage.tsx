@@ -229,6 +229,9 @@ export function TicketDetailsPage() {
   }
 
   const t = ticket.data
+  const sortedHistory = t.statusHistory
+    .map((h, index) => ({ h, index }))
+    .sort((a, b) => new Date(b.h.changedAt).getTime() - new Date(a.h.changedAt).getTime() || b.index - a.index)
   // Staff may comment only on tickets assigned to them.
   const canComment = user.role !== 'Staff' || t.assigneeId === user.id
   return (
@@ -306,7 +309,7 @@ export function TicketDetailsPage() {
             <p className="muted">Brak historii.</p>
           ) : (
             <ul className="timeline">
-              {t.statusHistory.map((h, index) => (
+              {sortedHistory.map(({ h, index }) => (
                 <li key={index}>
                   <div>
                     {h.oldStatus ? (

@@ -11,6 +11,7 @@ import {
   getCategories,
 } from '../api/client'
 import type { Building } from '../api/types'
+import { ActionMenu } from '../components/ActionMenu'
 import { Empty, ErrorBanner, Loading, SuccessBanner } from '../components/Feedback'
 import { useLoad } from '../hooks/useLoad'
 
@@ -167,28 +168,38 @@ export function DictionariesPage() {
             {buildings.data && buildings.data.length === 0 && <Empty text="Brak budynków" />}
             {buildings.data?.map((b) => (
               <div key={b.id} className="comment">
-                <div className="actions">
-                  <strong>{b.name}</strong> <span className="muted">— {b.address}</span>
-                  <button className="btn btn-danger" type="button" disabled={busy} onClick={() => handleDeleteBuilding(b)}>
-                    Usuń budynek
-                  </button>
+                <div className="building-head">
+                  <div>
+                    <strong>{b.name}</strong> <span className="muted">— {b.address}</span>
+                  </div>
+                  <ActionMenu
+                    disabled={busy}
+                    items={[{ label: 'Usuń budynek', danger: true, onClick: () => handleDeleteBuilding(b) }]}
+                  />
                 </div>
                 <div className="muted">Pokoje ({b.rooms.length}):</div>
                 {b.rooms.length === 0 && <div className="muted">—</div>}
-                <ul className="list">
+                <ul className="room-list">
                   {b.rooms.map((r) => (
-                    <li key={r.id}>
-                      <span className="actions">
-                        {r.number} (piętro {r.floor})
-                        <button
-                          className="btn btn-danger"
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleDeleteRoom(r.id, r.number)}
-                        >
-                          Usuń
-                        </button>
+                    <li key={r.id} className="room-row">
+                      <span>
+                        {r.number} <span className="muted">(piętro {r.floor})</span>
                       </span>
+                      <button
+                        className="icon-btn icon-btn-danger"
+                        type="button"
+                        disabled={busy}
+                        aria-label={`Usuń pokój ${r.number}`}
+                        title="Usuń pokój"
+                        onClick={() => handleDeleteRoom(r.id, r.number)}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M3 6h18" />
+                          <path d="M8 6V4h8v2" />
+                          <path d="M19 6l-1 14H6L5 6" />
+                          <path d="M10 11v6M14 11v6" />
+                        </svg>
+                      </button>
                     </li>
                   ))}
                 </ul>
