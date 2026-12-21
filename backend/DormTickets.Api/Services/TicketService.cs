@@ -31,6 +31,11 @@ public class TicketService : ITicketService
 
     public async Task<List<TicketListItemDto>> GetAllAsync(TicketFilter filter, CancellationToken ct = default)
     {
+        if (filter.Status.HasValue)
+            InputGuard.RequireDefined(filter.Status.Value, "Status");
+        if (filter.Priority.HasValue)
+            InputGuard.RequireDefined(filter.Priority.Value, "Priorytet");
+
         var query = _db.Tickets.AsNoTracking().AsQueryable();
 
         // Ownership: a resident sees only own tickets, staff only assigned ones, admin everything.
@@ -100,6 +105,10 @@ public class TicketService : ITicketService
             throw new ForbiddenException("Tylko mieszkaniec lub administrator może tworzyć zgłoszenia.");
         }
 
+        InputGuard.RequireDefined(dto.Priority, "Priorytet");
+        var title = InputGuard.RequireText(dto.Title, "Tytuł", 5, 150);
+        var description = InputGuard.RequireText(dto.Description, "Opis", 10, 2000);
+
         if (!await _db.Categories.AnyAsync(c => c.Id == dto.CategoryId, ct))
             throw new NotFoundException($"Nie znaleziono kategorii o id {dto.CategoryId}.");
 
@@ -112,8 +121,8 @@ public class TicketService : ITicketService
 
         var ticket = new Ticket
         {
-            Title = dto.Title.Trim(),
-            Description = dto.Description.Trim(),
+            Title = title,
+            Description = description,
             CategoryId = dto.CategoryId,
             RoomId = reporter.RoomId.Value,
             ReporterId = reporter.Id,
@@ -151,11 +160,15 @@ public class TicketService : ITicketService
             throw new ForbiddenException("Nie masz uprawnień do edycji zgłoszeń.");
         }
 
+        InputGuard.RequireDefined(dto.Priority, "Priorytet");
+        var title = InputGuard.RequireText(dto.Title, "Tytuł", 5, 150);
+        var description = InputGuard.RequireText(dto.Description, "Opis", 10, 2000);
+
         if (!await _db.Categories.AnyAsync(c => c.Id == dto.CategoryId, ct))
             throw new NotFoundException($"Nie znaleziono kategorii o id {dto.CategoryId}.");
 
-        ticket.Title = dto.Title.Trim();
-        ticket.Description = dto.Description.Trim();
+        ticket.Title = title;
+        ticket.Description = description;
         ticket.CategoryId = dto.CategoryId;
         ticket.Priority = dto.Priority;
         await _db.SaveChangesAsync(ct);
@@ -180,6 +193,7 @@ public class TicketService : ITicketService
 
     public async Task<TicketDetailsDto> ChangeStatusAsync(int id, TicketStatus newStatus, CancellationToken ct = default)
     {
+        InputGuard.RequireDefined(newStatus, "Status");
         if (newStatus == TicketStatus.Assigned)
             throw new ConflictException("Do przypisania zgłoszenia użyj endpointu POST /api/tickets/{id}/assign.");
         if (newStatus == TicketStatus.Closed)
@@ -216,6 +230,12 @@ public class TicketService : ITicketService
     public async Task<TicketDetailsDto> AssignAsync(int id, int? staffId, CancellationToken ct = default)
     {
         RequireAdmin("Tylko administrator może przypisywać zgłoszenia.");
+
+        if (!await _db.Tickets.AnyAsync(t => t.Id == id, ct))
+            throw new NotFoundException($"Nie znaleziono zgłoszenia o id {id}.");
+        if (staffId.HasValue && !await _db.Users.AnyAsync(u => u.Id == staffId.Value && u.Role == UserRole.Staff, ct))
+            throw new BadRequestException("Wskazany użytkownik nie istnieje lub nie jest pracownikiem obsługi.");
+
         await _procedures.AssignAsync(id, staffId, ct);
 
         _logger.LogInformation("Ticket {TicketId} assigned by user {UserId} (requested staff: {StaffId})",
@@ -259,6 +279,7 @@ public class TicketService : ITicketService
         var access = await GetAccessInfoAsync(ticketId, ct);
         EnsureCanView(access);
 
+        var content = InputGuard.RequireText(dto.Content, "Treść komentarza", 1, 1000);
         var authorId = _currentUser.UserId;
         var author = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == authorId, ct)
             ?? throw new NotFoundException($"Nie znaleziono użytkownika o id {authorId}.");
@@ -270,7 +291,7 @@ public class TicketService : ITicketService
         {
             TicketId = ticketId,
             AuthorId = author.Id,
-            Content = dto.Content.Trim(),
+            Content = content,
             CreatedAt = DateTime.UtcNow
         };
 
