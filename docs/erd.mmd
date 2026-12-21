@@ -1,0 +1,63 @@
+erDiagram
+    Buildings ||--o{ Rooms : "ma pokoje"
+    Rooms |o--o{ Users : "zamieszkuje"
+    Rooms ||--o{ Tickets : "dotyczy pokoju"
+    Categories ||--o{ Tickets : "klasyfikuje"
+    Users ||--o{ Tickets : "zgłasza (ReporterId)"
+    Users |o--o{ Tickets : "realizuje (AssigneeId)"
+    Tickets ||--o{ TicketComments : "ma komentarze"
+    Users ||--o{ TicketComments : "pisze (AuthorId)"
+    Tickets ||--o{ TicketStatusHistory : "ma historię statusów"
+
+    Buildings {
+        int Id PK
+        nvarchar100 Name UK
+        nvarchar200 Address
+    }
+    Rooms {
+        int Id PK
+        int BuildingId FK
+        nvarchar10 Number "UK razem z BuildingId"
+        int Floor "CHECK 0..30"
+    }
+    Users {
+        int Id PK
+        nvarchar50 FirstName
+        nvarchar50 LastName
+        nvarchar100 Email UK
+        nvarchar20 Role "Resident, Staff, Admin"
+        int RoomId FK "nullable"
+    }
+    Categories {
+        int Id PK
+        nvarchar50 Name UK
+    }
+    Tickets {
+        int Id PK
+        nvarchar150 Title
+        nvarchar2000 Description
+        int CategoryId FK
+        int RoomId FK
+        int ReporterId FK
+        int AssigneeId FK "nullable"
+        nvarchar20 Priority "Low, Medium, Urgent"
+        nvarchar20 Status
+        datetime2 CreatedAt
+        datetime2 AssignedAt "nullable"
+        datetime2 ResolvedAt "nullable"
+        datetime2 ClosedAt "nullable"
+    }
+    TicketComments {
+        int Id PK
+        int TicketId FK
+        int AuthorId FK
+        nvarchar1000 Content
+        datetime2 CreatedAt
+    }
+    TicketStatusHistory {
+        int Id PK
+        int TicketId FK
+        nvarchar20 OldStatus "nullable"
+        nvarchar20 NewStatus
+        datetime2 ChangedAt
+    }
