@@ -1,0 +1,133 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { createBuilding, createCategory, errorMessage, getBuildings, getCategories } from '../api/client'
+import { Empty, ErrorBanner, Loading, SuccessBanner } from '../components/Feedback'
+import { useLoad } from '../hooks/useLoad'
+
+const loadBuildings = () => getBuildings()
+const loadCategories = () => getCategories()
+
+export function DictionariesPage() {
+  const buildings = useLoad(loadBuildings)
+  const categories = useLoad(loadCategories)
+
+  const [buildingName, setBuildingName] = useState('')
+  const [buildingAddress, setBuildingAddress] = useState('')
+  const [categoryName, setCategoryName] = useState('')
+  const [message, setMessage] = useState<{ type: 'ok' | 'error'; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function handleBuilding(event: FormEvent) {
+    event.preventDefault()
+    const name = buildingName.trim()
+    const address = buildingAddress.trim()
+    if (name.length < 2 || name.length > 100) {
+      setMessage({ type: 'error', text: 'Nazwa budynku musi mieć od 2 do 100 znaków.' })
+      return
+    }
+    if (address.length < 5 || address.length > 200) {
+      setMessage({ type: 'error', text: 'Adres musi mieć od 5 do 200 znaków.' })
+      return
+    }
+    setBusy(true)
+    try {
+      await createBuilding({ name, address })
+      setBuildingName('')
+      setBuildingAddress('')
+      setMessage({ type: 'ok', text: 'Dodano budynek.' })
+      buildings.reload()
+    } catch (e) {
+      setMessage({ type: 'error', text: errorMessage(e) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleCategory(event: FormEvent) {
+    event.preventDefault()
+    const name = categoryName.trim()
+    if (name.length < 2 || name.length > 50) {
+      setMessage({ type: 'error', text: 'Nazwa kategorii musi mieć od 2 do 50 znaków.' })
+      return
+    }
+    setBusy(true)
+    try {
+      await createCategory({ name })
+      setCategoryName('')
+      setMessage({ type: 'ok', text: 'Dodano kategorię.' })
+      categories.reload()
+    } catch (e) {
+      setMessage({ type: 'error', text: errorMessage(e) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <h1>Słowniki</h1>
+      {message?.type === 'ok' && <SuccessBanner message={message.text} />}
+      {message?.type === 'error' && <ErrorBanner message={message.text} />}
+
+      <div className="grid-2">
+        <div>
+          <div className="card">
+            <h2>Budynki</h2>
+            {buildings.error && <ErrorBanner message={buildings.error} />}
+            {buildings.loading && !buildings.data && <Loading />}
+            {buildings.data && buildings.data.length === 0 && <Empty text="Brak budynków" />}
+            {buildings.data?.map((b) => (
+              <div key={b.id} className="comment">
+                <strong>{b.name}</strong> <span className="muted">— {b.address}</span>
+                <div className="muted">
+                  Pokoje ({b.rooms.length}):{' '}
+                  {b.rooms.length === 0 ? '—' : b.rooms.map((r) => `${r.number} (piętro ${r.floor})`).join(', ')}
+                </div>
+              </div>
+            ))}
+          </div>
+          <form className="card form" onSubmit={handleBuilding}>
+            <h2>Dodaj budynek</h2>
+            <label className="field">
+              Nazwa
+              <input value={buildingName} onChange={(e) => setBuildingName(e.target.value)} maxLength={100} />
+            </label>
+            <label className="field">
+              Adres
+              <input value={buildingAddress} onChange={(e) => setBuildingAddress(e.target.value)} maxLength={200} />
+            </label>
+            <div>
+              <button className="btn" type="submit" disabled={busy}>
+                Dodaj budynek
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div>
+          <div className="card">
+            <h2>Kategorie</h2>
+            {categories.error && <ErrorBanner message={categories.error} />}
+            {categories.loading && !categories.data && <Loading />}
+            {categories.data && categories.data.length === 0 && <Empty text="Brak kategorii" />}
+            <ul className="list">
+              {categories.data?.map((c) => <li key={c.id}>{c.name}</li>)}
+            </ul>
+          </div>
+          <form className="card form" onSubmit={handleCategory}>
+            <h2>Dodaj kategorię</h2>
+            <label className="field">
+              Nazwa
+              <input value={categoryName} onChange={(e) => setCategoryName(e.target.value)} maxLength={50} />
+            </label>
+            <div>
+              <button className="btn" type="submit" disabled={busy}>
+                Dodaj kategorię
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </>
+  )
+}

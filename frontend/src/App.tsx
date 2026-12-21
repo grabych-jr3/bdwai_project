@@ -1,8 +1,59 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Layout } from './components/Layout'
+import { RequireRole } from './components/RequireRole'
+import { CurrentUserProvider } from './context/CurrentUserProvider'
+import { DictionariesPage } from './pages/DictionariesPage'
+import { ReportPage } from './pages/ReportPage'
+import { TicketDetailsPage } from './pages/TicketDetailsPage'
+import { TicketFormPage } from './pages/TicketFormPage'
+import { TicketListPage } from './pages/TicketListPage'
+
 function App() {
   return (
-    <main>
-      <h1>System zgłoszeń akademika</h1>
-    </main>
+    <BrowserRouter>
+      <CurrentUserProvider>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Navigate to="/tickets" replace />} />
+            <Route path="tickets" element={<TicketListPage />} />
+            <Route
+              path="tickets/new"
+              element={
+                <RequireRole roles={['Resident', 'Admin']}>
+                  <TicketFormPage />
+                </RequireRole>
+              }
+            />
+            <Route path="tickets/:id" element={<TicketDetailsPage />} />
+            <Route
+              path="tickets/:id/edit"
+              element={
+                <RequireRole roles={['Resident', 'Admin']}>
+                  <TicketFormPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="report"
+              element={
+                <RequireRole roles={['Admin']}>
+                  <ReportPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="dictionaries"
+              element={
+                <RequireRole roles={['Admin']}>
+                  <DictionariesPage />
+                </RequireRole>
+              }
+            />
+            <Route path="*" element={<p className="empty">Nie znaleziono strony.</p>} />
+          </Route>
+        </Routes>
+      </CurrentUserProvider>
+    </BrowserRouter>
   )
 }
 
