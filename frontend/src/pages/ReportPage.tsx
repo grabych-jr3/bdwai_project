@@ -1,22 +1,185 @@
 import { useCallback, useState } from 'react'
-import { getBuildings, getCategories, getReportRows, getReportSummary } from '../api/client'
+import {
+  getBuildingCategoryMatrix,
+  getBuildings,
+  getCategories,
+  getMonthlyReport,
+  getReportRows,
+  getReportSummary,
+} from '../api/client'
 import { PriorityBadge, StatusBadge } from '../components/Badges'
 import { Empty, ErrorBanner, Loading } from '../components/Feedback'
 import { useLoad } from '../hooks/useLoad'
 import { formatDate, formatHours } from '../labels'
 
+const monthNames = [
+  'styczeń',
+  'luty',
+  'marzec',
+  'kwiecień',
+  'maj',
+  'czerwiec',
+  'lipiec',
+  'sierpień',
+  'wrzesień',
+  'październik',
+  'listopad',
+  'grudzień',
+]
+
+const currentYear = new Date().getFullYear()
+const years = Array.from({ length: 6 }, (_, i) => currentYear - i)
+
 const loadSummary = () => getReportSummary()
+const loadMatrix = () => getBuildingCategoryMatrix()
 const loadBuildings = () => getBuildings()
 const loadCategories = () => getCategories()
 
-function Bar({ value, max }: { value: number; max: number }) {
+function Bar({ value, max, variant }: { value: number; max: number; variant?: 'resolved' }) {
   const percent = max > 0 ? (value / max) * 100 : 0
   return (
     <div className="bar-cell">
       <span>{value}</span>
       <div className="bar-track">
-        <div className="bar" style={{ width: `${percent}%` }} />
+        <div className={variant === 'resolved' ? 'bar bar-resolved' : 'bar'} style={{ width: `${percent}%` }} />
       </div>
+    </div>
+  )
+}
+
+function MonthlySection() {
+  const [year, setYear] = useState(currentYear)
+  const loader = useCallback(() => getMonthlyReport(year), [year])
+  const monthly = useLoad(loader)
+
+  const months = monthly.data?.months ?? []
+  const max = Math.max(0, ...months.flatMap((m) => [m.ticketsCreated, m.ticketsResolved]))
+
+  return (
+    <div className="card">
+      <div className="page-head">
+        <h2>Raport miesięczny</h2>
+        <label className="muted">
+          Rok:{' '}
+          <select value={year} onChange={(e) => setYear(Number(e.target.value))} aria-label="Rok">
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {monthly.error && <ErrorBanner message={monthly.error} />}
+      {monthly.loading && !monthly.data && <Loading />}
+      {monthly.data && (
+        <>
+          <div className="legend muted">
+            <span className="legend-item">
+              <span className="legend-dot" /> Zgłoszone
+            </span>
+            <span className="legend-item">
+              <span className="legend-dot legend-dot-resolved" /> Rozwiązane
+            </span>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Miesiąc</th>
+                  <th>Zgłoszone</th>
+                  <th>Rozwiązane</th>
+                  <th className="num">Śr. czas realizacji</th>
+                  <th className="num">% pilnych</th>
+                </tr>
+              </thead>
+              <tbody>
+                {months.map((m) => (
+                  <tr key={m.month}>
+                    <td>{monthNames[m.month - 1] ?? m.month}</td>
+                    <td>
+                      <Bar value={m.ticketsCreated} max={max} />
+                    </td>
+                    <td>
+                      <Bar value={m.ticketsResolved} max={max} variant="resolved" />
+                    </td>
+                    <td className="num">{formatHours(m.avgResolutionHours)}</td>
+                    <td className="num">
+                      {m.urgentPercent.toLocaleString('pl-PL', { maximumFractionDigits: 1 })}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function MatrixSection() {
+  const matrix = useLoad(loadMatrix)
+  const data = matrix.data
+
+  const counts = new Map<string, number>()
+  for (const cell of data?.cells ?? []) {
+    counts.set(`${cell.buildingId}:${cell.categoryId}`, cell.count)
+  }
+  const countOf = (buildingId: number, categoryId: number) => counts.get(`${buildingId}:${categoryId}`) ?? 0
+
+  return (
+    <div className="card">
+      <h2>Macierz budynek × kategoria</h2>
+      {matrix.error && <ErrorBanner message={matrix.error} />}
+      {matrix.loading && !data && <Loading />}
+      {data && (data.buildings.length === 0 || data.categories.length === 0) && <Empty text="Brak danych" />}
+      {data && data.buildings.length > 0 && data.categories.length > 0 && (
+        <div className="table-wrap">
+          <table className="matrix">
+            <thead>
+              <tr>
+                <th>Budynek</th>
+                {data.categories.map((c) => (
+                  <th key={c.id} className="num">
+                    {c.name}
+                  </th>
+                ))}
+                <th className="num">Razem</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.buildings.map((b) => (
+                <tr key={b.id}>
+                  <td>{b.name}</td>
+                  {data.categories.map((c) => {
+                    const count = countOf(b.id, c.id)
+                    return (
+                      <td key={c.id} className={count === 0 ? 'num matrix-zero' : 'num'}>
+                        {count}
+                      </td>
+                    )
+                  })}
+                  <td className="num">
+                    <strong>{data.categories.reduce((sum, c) => sum + countOf(b.id, c.id), 0)}</strong>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th>Razem</th>
+                {data.categories.map((c) => (
+                  <th key={c.id} className="num">
+                    {data.buildings.reduce((sum, b) => sum + countOf(b.id, c.id), 0)}
+                  </th>
+                ))}
+                <th className="num">{data.cells.reduce((sum, cell) => sum + cell.count, 0)}</th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
     </div>
   )
 }
@@ -155,6 +318,9 @@ export function ReportPage() {
           </div>
         </>
       )}
+
+      <MonthlySection />
+      <MatrixSection />
 
       <h2>Zgłoszenia (widok raportowy)</h2>
       <div className="filters">
