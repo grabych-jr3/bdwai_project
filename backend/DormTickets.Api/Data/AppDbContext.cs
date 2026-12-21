@@ -17,8 +17,17 @@ public class AppDbContext : DbContext
     public DbSet<TicketComment> TicketComments => Set<TicketComment>();
     public DbSet<TicketStatusHistory> TicketStatusHistory => Set<TicketStatusHistory>();
 
+    public DbSet<TicketReportRow> TicketReport => Set<TicketReportRow>();
+
+    /// <summary>Maps dbo.fn_AvgResolutionHours; usable only inside LINQ queries.</summary>
+    public static decimal? AvgResolutionHours(int? categoryId) => throw new NotSupportedException();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        modelBuilder.HasDbFunction(typeof(AppDbContext).GetMethod(nameof(AvgResolutionHours), [typeof(int?)])!)
+            .HasName("fn_AvgResolutionHours")
+            .HasSchema("dbo");
     }
 }
