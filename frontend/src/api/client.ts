@@ -1,10 +1,13 @@
 import type {
   Building,
+  BuildingCategoryMatrix,
   BuildingCreate,
   Category,
   CategoryCreate,
   Comment,
   CommentCreate,
+  LoginResponse,
+  MonthlyReport,
   ReportFilter,
   ReportSummary,
   TicketCreate,
@@ -19,6 +22,22 @@ import type {
 } from './types'
 
 const BASE_URL = '/api'
+
+export const SESSION_EXPIRED_MESSAGE = 'Sesja wygasła – zaloguj się ponownie'
+export const FORBIDDEN_MESSAGE = 'Brak uprawnień do tej operacji'
+
+let authToken: string | null = null
+let unauthorizedHandler: (() => void) | null = null
+
+/** Sets the JWT sent as the Bearer token with every request (null removes it). */
+export function setAuthToken(token: string | null): void {
+  authToken = token
+}
+
+/** Called when a request made with a token is answered with 401 (expired or invalid session). */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler
+}
 
 export class ApiError extends Error {
   readonly status: number
@@ -41,6 +60,10 @@ function fallbackMessage(status: number): string {
   switch (status) {
     case 400:
       return 'Niepoprawne dane'
+    case 401:
+      return 'Nieprawidłowe dane logowania'
+    case 403:
+      return FORBIDDEN_MESSAGE
     case 404:
       return 'Nie znaleziono'
     case 409:
@@ -86,12 +109,30 @@ function buildQuery(params: Record<string, string | number | undefined>): string
   return text ? `?${text}` : ''
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+interface RequestOptions {
+  /** When false, a 401 is reported to the caller only (used by the login call). */
+  handleUnauthorized?: boolean
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  { handleUnauthorized = true }: RequestOptions = {},
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+  if (authToken) {
+    headers.Authorization = `Bearer ${authToken}`
+  }
+
   let response: Response
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method,
-      headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
@@ -105,6 +146,13 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     } catch {
       problem = null
     }
+    if (response.status === 401 && handleUnauthorized && authToken) {
+      unauthorizedHandler?.()
+      throw new ApiError(401, SESSION_EXPIRED_MESSAGE)
+    }
+    if (response.status === 403) {
+      throw new ApiError(403, FORBIDDEN_MESSAGE)
+    }
     throw new ApiError(response.status, problemMessage(response.status, problem))
   }
 
@@ -114,7 +162,12 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return (await response.json()) as T
 }
 
-// Users
+// Auth
+export const login = (email: string, password: string) =>
+  request<LoginResponse>('POST', '/auth/login', { email, password }, { handleUnauthorized: false })
+export const getMe = () => request<User>('GET', '/auth/me', undefined, { handleUnauthorized: false })
+
+// Users (administrator only)
 export const getUsers = (role?: UserRole) =>
   request<User[]>('GET', `/users${buildQuery({ role })}`)
 
@@ -166,3 +219,7 @@ export const getReportRows = (filter: ReportFilter = {}) =>
       to: filter.to ? `${filter.to}T23:59:59` : undefined,
     })}`,
   )
+export const getMonthlyReport = (year: number) =>
+  request<MonthlyReport>('GET', `/reports/monthly${buildQuery({ year })}`)
+export const getBuildingCategoryMatrix = () =>
+  request<BuildingCategoryMatrix>('GET', '/reports/matrix')

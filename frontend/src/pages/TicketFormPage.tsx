@@ -2,14 +2,13 @@ import { useCallback, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { createTicket, errorMessage, getCategories, getTicket, getUsers, updateTicket } from '../api/client'
-import type { TicketPriority } from '../api/types'
+import type { TicketPriority, User } from '../api/types'
 import { ErrorBanner, Loading } from '../components/Feedback'
-import { useCurrentUser } from '../context/currentUser'
+import { useAuth } from '../context/auth'
 import { useLoad } from '../hooks/useLoad'
 import { priorityLabels, priorityOptions } from '../labels'
 
 const loadCategories = () => getCategories()
-const loadResidents = () => getUsers('Resident')
 
 interface FormErrors {
   title?: string
@@ -24,7 +23,7 @@ export function TicketFormPage() {
   const ticketId = id ? Number(id) : null
   const isEdit = ticketId !== null
   const navigate = useNavigate()
-  const { user } = useCurrentUser()
+  const { user } = useAuth()
   const isAdmin = user?.role === 'Admin'
 
   const [title, setTitle] = useState('')
@@ -37,6 +36,8 @@ export function TicketFormPage() {
   const [saving, setSaving] = useState(false)
 
   const categories = useLoad(loadCategories)
+  // The user list is available to administrators only; a resident always reports as themselves.
+  const loadResidents = useCallback(() => (isAdmin ? getUsers('Resident') : Promise.resolve([] as User[])), [isAdmin])
   const residents = useLoad(loadResidents)
 
   const loadTicket = useCallback(
@@ -113,9 +114,8 @@ export function TicketFormPage() {
           title: title.trim(),
           description: description.trim(),
           categoryId,
-          roomId: reporter.roomId,
-          reporterId: reporter.id,
           priority,
+          reporterId: isAdmin ? reporter.id : undefined,
         })
         navigate(`/tickets/${created.id}`)
       }

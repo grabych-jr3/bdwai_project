@@ -1,8 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import type { UserRole } from '../api/types'
-import { useCurrentUser } from '../context/currentUser'
+import { useAuth } from '../context/auth'
 import { roleLabels } from '../labels'
-import { ErrorBanner } from './Feedback'
 
 interface NavItem {
   to: string
@@ -30,7 +29,7 @@ function navFor(role: UserRole): NavItem[] {
 }
 
 export function Layout() {
-  const { users, user, loading, error, selectUser } = useCurrentUser()
+  const { user, logout } = useAuth()
   const nav = user ? navFor(user.role) : []
 
   return (
@@ -45,29 +44,20 @@ export function Layout() {
               </NavLink>
             ))}
           </nav>
-          <label className="user-select">
-            <span>Użytkownik:</span>
-            <select
-              value={user?.id ?? ''}
-              onChange={(event) => selectUser(Number(event.target.value))}
-              disabled={loading || users.length === 0}
-            >
-              {!user && <option value="">— wybierz —</option>}
-              {users.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.fullName} ({roleLabels[u.role]})
-                </option>
-              ))}
-            </select>
-          </label>
+          {user && (
+            <div className="user-info">
+              <span>
+                <strong>{user.fullName}</strong> ({roleLabels[user.role]})
+              </span>
+              <button className="btn btn-secondary" onClick={logout}>
+                Wyloguj
+              </button>
+            </div>
+          )}
         </div>
       </header>
       <main className="content">
-        {error && <ErrorBanner message={`Nie udało się pobrać użytkowników: ${error}`} />}
-        {!error && !loading && !user && (
-          <p className="empty">Wybierz użytkownika w nagłówku, aby rozpocząć.</p>
-        )}
-        {user && <Outlet />}
+        <Outlet />
       </main>
     </div>
   )

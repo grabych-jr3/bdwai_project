@@ -4,7 +4,7 @@ import { getBuildings, getCategories, getTickets } from '../api/client'
 import type { TicketFilter, TicketPriority, TicketStatus } from '../api/types'
 import { PriorityBadge, StatusBadge } from '../components/Badges'
 import { Empty, ErrorBanner, Loading } from '../components/Feedback'
-import { useCurrentUser } from '../context/currentUser'
+import { useAuth } from '../context/auth'
 import { useDebounced } from '../hooks/useDebounced'
 import { useLoad } from '../hooks/useLoad'
 import { formatDate, priorityLabels, priorityOptions, statusLabels, statusOptions } from '../labels'
@@ -13,7 +13,7 @@ const loadBuildings = () => getBuildings()
 const loadCategories = () => getCategories()
 
 export function TicketListPage() {
-  const { user } = useCurrentUser()
+  const { user } = useAuth()
   const navigate = useNavigate()
   const [status, setStatus] = useState<TicketStatus | ''>('')
   const [priority, setPriority] = useState<TicketPriority | ''>('')
@@ -26,16 +26,11 @@ export function TicketListPage() {
   const categories = useLoad(loadCategories)
 
   const role = user?.role
-  const userId = user?.id
   const loader = useCallback(() => {
+    // The API itself limits the list to the user's own tickets (resident) or assigned tickets (staff).
     const filter: TicketFilter = { status, priority, buildingId, categoryId, search: debouncedSearch }
-    if (role === 'Resident') {
-      filter.reporterId = userId
-    } else if (role === 'Staff') {
-      filter.assigneeId = userId
-    }
     return getTickets(filter)
-  }, [status, priority, buildingId, categoryId, debouncedSearch, role, userId])
+  }, [status, priority, buildingId, categoryId, debouncedSearch])
   const tickets = useLoad(loader)
 
   const title =
