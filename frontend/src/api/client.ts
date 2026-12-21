@@ -10,6 +10,8 @@ import type {
   MonthlyReport,
   ReportFilter,
   ReportSummary,
+  Room,
+  RoomCreate,
   TicketCreate,
   TicketDetails,
   TicketFilter,
@@ -174,6 +176,11 @@ export const getUsers = (role?: UserRole) =>
 // Buildings
 export const getBuildings = () => request<Building[]>('GET', '/buildings')
 export const createBuilding = (dto: BuildingCreate) => request<Building>('POST', '/buildings', dto)
+
+export const deleteBuilding = (id: number) => request<void>('DELETE', `/buildings/${id}`)
+export const createRoom = (buildingId: number, dto: RoomCreate) =>
+  request<Room>('POST', `/buildings/${buildingId}/rooms`, dto)
+export const deleteRoom = (id: number) => request<void>('DELETE', `/rooms/${id}`)
 
 // Categories
 export const getCategories = () => request<Category[]>('GET', '/categories')

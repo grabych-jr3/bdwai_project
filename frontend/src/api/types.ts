@@ -30,6 +30,11 @@ export interface BuildingCreate {
   address: string
 }
 
+export interface RoomCreate {
+  number: string
+  floor: number
+}
+
 export interface Category {
   id: number
   name: string
