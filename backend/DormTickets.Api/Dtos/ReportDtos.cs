@@ -32,3 +32,22 @@ public record TicketReportRowDto(
     int? AssigneeId,
     string? AssigneeName,
     decimal? ResolutionHours);
+
+/// <summary>One calendar month of the monthly report (tickets are counted by creation month, resolved ones by resolution month).</summary>
+public record MonthlyReportRowDto(
+    int Month,
+    int TicketsCreated,
+    int TicketsResolved,
+    decimal? AvgResolutionHours,
+    decimal UrgentPercent);
+
+public record MonthlyReportDto(int Year, List<MonthlyReportRowDto> Months);
+
+public record MatrixAxisItemDto(int Id, string Name);
+
+public record MatrixCellDto(int BuildingId, int CategoryId, int Count);
+
+public record BuildingCategoryMatrixDto(
+    List<MatrixAxisItemDto> Buildings,
+    List<MatrixAxisItemDto> Categories,
+    List<MatrixCellDto> Cells);
