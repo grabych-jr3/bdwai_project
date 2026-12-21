@@ -4,6 +4,9 @@ namespace DormTickets.Api.Data.Seed;
 
 public static class SeedData
 {
+    /// <summary>Demo password of every seeded user: Haslo123! (ASP.NET Core Identity PasswordHasher hash, fixed so that HasData stays deterministic).</summary>
+    public const string DemoPasswordHash = "AQAAAAIAAYagAAAAEDBa90nFPLb6giQ2OZCJIeBdtSsT4FNdDqKRFU+udzLgJVjmgP+JLucgKF9i88slrA==";
+
     public static readonly Building[] Buildings =
     [
         new() { Id = 1, Name = "Akademik Żaczek", Address = "al. 3 Maja 5, 30-062 Kraków" },
@@ -32,15 +35,15 @@ public static class SeedData
 
     public static readonly User[] Users =
     [
-        new() { Id = 1, FirstName = "Anna", LastName = "Kowalska", Email = "anna.kowalska@uken-akademik.pl", Role = UserRole.Admin },
-        new() { Id = 2, FirstName = "Piotr", LastName = "Nowak", Email = "piotr.nowak@uken-akademik.pl", Role = UserRole.Staff },
-        new() { Id = 3, FirstName = "Marek", LastName = "Wiśniewski", Email = "marek.wisniewski@uken-akademik.pl", Role = UserRole.Staff },
-        new() { Id = 4, FirstName = "Ewa", LastName = "Zielińska", Email = "ewa.zielinska@uken-akademik.pl", Role = UserRole.Staff },
-        new() { Id = 5, FirstName = "Jakub", LastName = "Lewandowski", Email = "jakub.lewandowski@uken-akademik.pl", Role = UserRole.Resident, RoomId = 1 },
-        new() { Id = 6, FirstName = "Katarzyna", LastName = "Wójcik", Email = "katarzyna.wojcik@uken-akademik.pl", Role = UserRole.Resident, RoomId = 2 },
-        new() { Id = 7, FirstName = "Michał", LastName = "Kamiński", Email = "michal.kaminski@uken-akademik.pl", Role = UserRole.Resident, RoomId = 3 },
-        new() { Id = 8, FirstName = "Natalia", LastName = "Dąbrowska", Email = "natalia.dabrowska@uken-akademik.pl", Role = UserRole.Resident, RoomId = 4 },
-        new() { Id = 9, FirstName = "Tomasz", LastName = "Szymański", Email = "tomasz.szymanski@uken-akademik.pl", Role = UserRole.Resident, RoomId = 6 }
+        new() { Id = 1, FirstName = "Anna", LastName = "Kowalska", Email = "anna.kowalska@uken-akademik.pl", PasswordHash = DemoPasswordHash, Role = UserRole.Admin },
+        new() { Id = 2, FirstName = "Piotr", LastName = "Nowak", Email = "piotr.nowak@uken-akademik.pl", PasswordHash = DemoPasswordHash, Role = UserRole.Staff },
+        new() { Id = 3, FirstName = "Marek", LastName = "Wiśniewski", Email = "marek.wisniewski@uken-akademik.pl", PasswordHash = DemoPasswordHash, Role = UserRole.Staff },
+        new() { Id = 4, FirstName = "Ewa", LastName = "Zielińska", Email = "ewa.zielinska@uken-akademik.pl", PasswordHash = DemoPasswordHash, Role = UserRole.Staff },
+        new() { Id = 5, FirstName = "Jakub", LastName = "Lewandowski", Email = "jakub.lewandowski@uken-akademik.pl", PasswordHash = DemoPasswordHash, Role = UserRole.Resident, RoomId = 1 },
+        new() { Id = 6, FirstName = "Katarzyna", LastName = "Wójcik", Email = "katarzyna.wojcik@uken-akademik.pl", PasswordHash = DemoPasswordHash, Role = UserRole.Resident, RoomId = 2 },
+        new() { Id = 7, FirstName = "Michał", LastName = "Kamiński", Email = "michal.kaminski@uken-akademik.pl", PasswordHash = DemoPasswordHash, Role = UserRole.Resident, RoomId = 3 },
+        new() { Id = 8, FirstName = "Natalia", LastName = "Dąbrowska", Email = "natalia.dabrowska@uken-akademik.pl", PasswordHash = DemoPasswordHash, Role = UserRole.Resident, RoomId = 4 },
+        new() { Id = 9, FirstName = "Tomasz", LastName = "Szymański", Email = "tomasz.szymanski@uken-akademik.pl", PasswordHash = DemoPasswordHash, Role = UserRole.Resident, RoomId = 6 }
     ];
 
     // Values are UTC; Kind is left unspecified so EF emits plain datetime2 literals.
