@@ -14,11 +14,10 @@ import {
 import type { TicketDetails, TicketStatus, User } from '../api/types'
 import { PriorityBadge, StatusBadge } from '../components/Badges'
 import { ErrorBanner, Loading, SuccessBanner } from '../components/Feedback'
-import { useCurrentUser } from '../context/currentUser'
+import { useAuth } from '../context/auth'
 import { useLoad } from '../hooks/useLoad'
 import { formatDate, labelFor, roleLabels, statusLabels } from '../labels'
 
-const loadStaff = () => getUsers('Staff')
 
 interface ActionsProps {
   ticket: TicketDetails
@@ -34,6 +33,7 @@ function TicketActions({ ticket, user, staff, busy, run, onDelete }: ActionsProp
   const { id, status } = ticket
   const isAdmin = user.role === 'Admin'
   const isAssignee = user.role === 'Staff' && ticket.assigneeId === user.id
+  const canWork = isAssignee || isAdmin
   const isReporter = user.role === 'Resident' && ticket.reporterId === user.id
 
   const setStatus = (next: TicketStatus) => run(() => changeTicketStatus(id, next), `Status zmieniono na: ${statusLabels[next]}.`)
@@ -60,14 +60,14 @@ function TicketActions({ ticket, user, staff, busy, run, onDelete }: ActionsProp
       </button>,
     )
   }
-  if (isAssignee && status === 'Assigned') {
+  if (canWork && status === 'Assigned') {
     buttons.push(
       <button key="start" className="btn" disabled={busy} onClick={() => setStatus('InProgress')}>
         Rozpocznij realizację
       </button>,
     )
   }
-  if (isAssignee && status === 'InProgress') {
+  if (canWork && status === 'InProgress') {
     buttons.push(
       <button key="resolve" className="btn" disabled={busy} onClick={() => setStatus('Resolved')}>
         Oznacz jako rozwiązane
@@ -140,10 +140,13 @@ export function TicketDetailsPage() {
   const { id } = useParams()
   const ticketId = Number(id)
   const navigate = useNavigate()
-  const { user } = useCurrentUser()
+  const { user } = useAuth()
 
   const loader = useCallback(() => getTicket(ticketId), [ticketId])
   const ticket = useLoad(loader)
+  const isAdmin = user?.role === 'Admin'
+  // The user list is available to administrators only.
+  const loadStaff = useCallback(() => (isAdmin ? getUsers('Staff') : Promise.resolve([] as User[])), [isAdmin])
   const staff = useLoad(loadStaff)
 
   const [busy, setBusy] = useState(false)
@@ -196,7 +199,7 @@ export function TicketDetailsPage() {
       setMessage({ type: 'error', text: 'Komentarz może mieć maksymalnie 1000 znaków.' })
       return
     }
-    if (await run(() => addComment(ticketId, { authorId: user.id, content: text }), 'Dodano komentarz.')) {
+    if (await run(() => addComment(ticketId, { content: text }), 'Dodano komentarz.')) {
       setComment('')
     }
   }
