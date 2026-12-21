@@ -9,10 +9,17 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Serilog;
 
 const string FrontendCorsPolicy = "Frontend";
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Serilog is configured from the "Serilog" section of appsettings (console + daily rolling file in logs/).
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext());
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -111,6 +118,11 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// Request logging goes first so that it records the final status code (also after the exception handler).
+app.UseSerilogRequestLogging(options =>
+    options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+        diagnosticContext.Set("UserId", httpContext.User.FindFirst("sub")?.Value ?? "anonymous"));
 
 app.UseExceptionHandler();
 
