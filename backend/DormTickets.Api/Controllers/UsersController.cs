@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using DormTickets.Api.Dtos;
 using DormTickets.Api.Entities;
 using DormTickets.Api.Services;
@@ -8,6 +9,7 @@ namespace DormTickets.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
+[Authorize(Roles = "Admin")]
 public class UsersController : ControllerBase
 {
     private readonly IUserService _users;

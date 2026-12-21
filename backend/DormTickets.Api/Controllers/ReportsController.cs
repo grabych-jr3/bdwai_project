@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using DormTickets.Api.Dtos;
 using DormTickets.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -7,6 +8,7 @@ namespace DormTickets.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
+[Authorize(Roles = "Admin")]
 public class ReportsController : ControllerBase
 {
     private readonly IReportService _reports;

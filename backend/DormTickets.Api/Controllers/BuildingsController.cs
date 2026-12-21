@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using DormTickets.Api.Dtos;
 using DormTickets.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -24,6 +25,7 @@ public class BuildingsController : ControllerBase
 
     /// <summary>Adds a building (name must be unique).</summary>
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(BuildingDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<BuildingDto>> Create(BuildingCreateDto dto, CancellationToken ct)
