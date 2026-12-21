@@ -18,7 +18,10 @@ public class UserService : IUserService
     {
         var query = _db.Users.AsNoTracking().AsQueryable();
         if (role.HasValue)
+        {
+            InputGuard.RequireDefined(role.Value, "Rola");
             query = query.Where(u => u.Role == role.Value);
+        }
 
         return await query
             .OrderBy(u => u.LastName).ThenBy(u => u.FirstName)

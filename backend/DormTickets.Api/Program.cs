@@ -24,10 +24,30 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddControllers()
-    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddControllers(options => ApiValidation.ConfigureMessages(options.ModelBindingMessageProvider))
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
+    .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = ApiValidation.CreateResponse);
 
-builder.Services.AddProblemDetails();
+// Every ProblemDetails (also those created by status code pages) carries a traceId and a Polish title.
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+{
+    var problem = context.ProblemDetails;
+    problem.Extensions["traceId"] = System.Diagnostics.Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
+    problem.Title = problem.Status switch
+    {
+        StatusCodes.Status404NotFound => "Nie znaleziono zasobu",
+        StatusCodes.Status405MethodNotAllowed => "Metoda niedozwolona",
+        StatusCodes.Status415UnsupportedMediaType => "Nieobsługiwany typ zawartości",
+        _ => problem.Title
+    };
+    problem.Detail ??= problem.Status switch
+    {
+        StatusCodes.Status404NotFound => "Żądany zasób nie istnieje.",
+        StatusCodes.Status405MethodNotAllowed => "Ta metoda HTTP nie jest obsługiwana dla tego adresu.",
+        StatusCodes.Status415UnsupportedMediaType => "Użyj nagłówka Content-Type: application/json.",
+        _ => null
+    };
+});
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddOptions<JwtOptions>()
@@ -125,6 +145,7 @@ app.UseSerilogRequestLogging(options =>
         diagnosticContext.Set("UserId", httpContext.User.FindFirst("sub")?.Value ?? "anonymous"));
 
 app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {

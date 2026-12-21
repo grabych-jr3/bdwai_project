@@ -17,16 +17,17 @@ public class GlobalExceptionHandler : IExceptionHandler
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
         var (status, title, detail) = Map(exception);
+        var userId = httpContext.User.FindFirst("sub")?.Value ?? "anonymous";
 
         if (status == StatusCodes.Status500InternalServerError)
         {
-            _logger.LogError(exception, "Unhandled exception while processing {Method} {Path}",
-                httpContext.Request.Method, httpContext.Request.Path);
+            _logger.LogError(exception, "Unhandled exception while processing {Method} {Path} (user {UserId})",
+                httpContext.Request.Method, httpContext.Request.Path, userId);
         }
         else
         {
-            _logger.LogWarning("Request {Method} {Path} rejected with {Status}: {Message}",
-                httpContext.Request.Method, httpContext.Request.Path, status, exception.Message);
+            _logger.LogWarning("Request {Method} {Path} by user {UserId} rejected with {Status}: {Message}",
+                httpContext.Request.Method, httpContext.Request.Path, userId, status, exception.Message);
         }
 
         await ProblemResponse.WriteAsync(httpContext, status, title, detail);
@@ -40,9 +41,12 @@ public class GlobalExceptionHandler : IExceptionHandler
         BadRequestException e => (StatusCodes.Status400BadRequest, "Niepoprawne żądanie", e.Message),
         UnauthorizedException e => (StatusCodes.Status401Unauthorized, "Brak uwierzytelnienia", e.Message),
         ForbiddenException e => (StatusCodes.Status403Forbidden, "Brak dostępu", e.Message),
-        SqlException e when e.Number == 50001 => (StatusCodes.Status404NotFound, "Nie znaleziono zasobu", e.Message),
-        SqlException e when e.Number is 50002 or 50004 or 50005 => (StatusCodes.Status409Conflict, "Konflikt", e.Message),
-        SqlException e when e.Number == 50003 => (StatusCodes.Status400BadRequest, "Niepoprawne żądanie", e.Message),
+        // Errors raised by the stored procedures (THROW 50001-50005); the SQL text is English, so map to Polish here.
+        SqlException e when e.Number == 50001 => (StatusCodes.Status404NotFound, "Nie znaleziono zasobu", "Nie znaleziono zgłoszenia."),
+        SqlException e when e.Number == 50002 => (StatusCodes.Status409Conflict, "Konflikt", "Zgłoszenie można przypisać tylko w statusie New."),
+        SqlException e when e.Number == 50003 => (StatusCodes.Status400BadRequest, "Niepoprawne żądanie", "Wskazany użytkownik nie jest pracownikiem obsługi."),
+        SqlException e when e.Number == 50004 => (StatusCodes.Status409Conflict, "Konflikt", "Brak dostępnych pracowników do przypisania zgłoszenia."),
+        SqlException e when e.Number == 50005 => (StatusCodes.Status409Conflict, "Konflikt", "Zgłoszenie można zamknąć tylko w statusie Resolved."),
         _ => (StatusCodes.Status500InternalServerError, "Błąd serwera", "Wystąpił nieoczekiwany błąd.")
     };
 }
