@@ -1,5 +1,6 @@
 using DormTickets.Api.Data;
 using DormTickets.Api.Dtos;
+using DormTickets.Api.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
 namespace DormTickets.Api.Services;
@@ -81,5 +82,33 @@ public class ReportService : IReportService
                 r.BuildingId, r.BuildingName, r.RoomNumber, r.CategoryId, r.CategoryName,
                 r.ReporterName, r.AssigneeId, r.AssigneeName, r.ResolutionHours))
             .ToListAsync(ct);
+    }
+
+    public async Task<MonthlyReportDto> GetMonthlyAsync(int year, CancellationToken ct = default)
+    {
+        if (year is < 2000 or > 2100)
+            throw new BadRequestException("Rok musi mieścić się w przedziale 2000–2100.");
+
+        var created = await ReportAggregations.CreatedByMonth(_db.TicketReport, year).ToListAsync(ct);
+        var resolved = await ReportAggregations.ResolvedByMonth(_db.TicketReport, year).ToListAsync(ct);
+
+        return new MonthlyReportDto(year, ReportAggregations.CombineMonthly(created, resolved));
+    }
+
+    public async Task<BuildingCategoryMatrixDto> GetBuildingCategoryMatrixAsync(CancellationToken ct = default)
+    {
+        var buildings = await _db.Buildings.AsNoTracking()
+            .OrderBy(b => b.Name)
+            .Select(b => new MatrixAxisItemDto(b.Id, b.Name))
+            .ToListAsync(ct);
+        var categories = await _db.Categories.AsNoTracking()
+            .OrderBy(c => c.Name)
+            .Select(c => new MatrixAxisItemDto(c.Id, c.Name))
+            .ToListAsync(ct);
+        var cells = (await ReportAggregations.BuildingCategoryCells(_db.TicketReport).ToListAsync(ct))
+            .OrderBy(c => c.BuildingId).ThenBy(c => c.CategoryId)
+            .ToList();
+
+        return new BuildingCategoryMatrixDto(buildings, categories, cells);
     }
 }

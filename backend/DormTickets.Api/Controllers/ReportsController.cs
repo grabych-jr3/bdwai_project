@@ -34,4 +34,20 @@ public class ReportsController : ControllerBase
         [FromQuery] DateTime? to,
         CancellationToken ct) =>
         Ok(await _reports.GetRowsAsync(buildingId, categoryId, from, to, ct));
+
+    /// <summary>
+    /// Monthly statistics of a year: tickets created (and the share of urgent ones, in %), tickets resolved
+    /// and their average resolution time in hours. All 12 months are returned; months without data contain zeros.
+    /// </summary>
+    [HttpGet("monthly")]
+    [ProducesResponseType(typeof(MonthlyReportDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<MonthlyReportDto>> GetMonthly([FromQuery] int? year, CancellationToken ct) =>
+        Ok(await _reports.GetMonthlyAsync(year ?? DateTime.UtcNow.Year, ct));
+
+    /// <summary>Number of tickets per building and category (only non-empty cells are listed).</summary>
+    [HttpGet("matrix")]
+    [ProducesResponseType(typeof(BuildingCategoryMatrixDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<BuildingCategoryMatrixDto>> GetMatrix(CancellationToken ct) =>
+        Ok(await _reports.GetBuildingCategoryMatrixAsync(ct));
 }
