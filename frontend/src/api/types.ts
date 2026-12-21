@@ -49,8 +49,18 @@ export interface Comment {
 }
 
 export interface CommentCreate {
-  authorId: number
   content: string
+}
+
+export interface LoginRequest {
+  email: string
+  password: string
+}
+
+export interface LoginResponse {
+  token: string
+  expiresAt: string
+  user: User
 }
 
 export interface StatusHistoryEntry {
@@ -110,9 +120,9 @@ export interface TicketCreate {
   title: string
   description: string
   categoryId: number
-  roomId: number
-  reporterId: number
   priority: TicketPriority
+  /** Required for an administrator (a resident); ignored for residents. */
+  reporterId?: number
 }
 
 export interface TicketUpdate {
@@ -178,4 +188,34 @@ export interface ReportFilter {
   categoryId?: number | ''
   from?: string
   to?: string
+}
+
+export interface MonthlyReportRow {
+  month: number
+  ticketsCreated: number
+  ticketsResolved: number
+  avgResolutionHours: number | null
+  urgentPercent: number
+}
+
+export interface MonthlyReport {
+  year: number
+  months: MonthlyReportRow[]
+}
+
+export interface MatrixAxisItem {
+  id: number
+  name: string
+}
+
+export interface MatrixCell {
+  buildingId: number
+  categoryId: number
+  count: number
+}
+
+export interface BuildingCategoryMatrix {
+  buildings: MatrixAxisItem[]
+  categories: MatrixAxisItem[]
+  cells: MatrixCell[]
 }

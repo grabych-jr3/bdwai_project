@@ -1,19 +1,13 @@
 import type { ReactNode } from 'react'
 import type { UserRole } from '../api/types'
-import { useCurrentUser } from '../context/currentUser'
-import { ErrorBanner, Loading } from './Feedback'
+import { useAuth } from '../context/auth'
+import { ErrorBanner } from './Feedback'
 
 export function RequireRole({ roles, children }: { roles: UserRole[]; children: ReactNode }) {
-  const { user, loading } = useCurrentUser()
+  const { user } = useAuth()
 
-  if (loading) {
-    return <Loading />
-  }
-  if (!user) {
-    return <p className="empty">Wybierz użytkownika w nagłówku, aby kontynuować.</p>
-  }
-  if (!roles.includes(user.role)) {
-    return <ErrorBanner message="Brak dostępu do tej strony dla wybranej roli." />
+  if (!user || !roles.includes(user.role)) {
+    return <ErrorBanner message="Brak uprawnień do tej strony." />
   }
   return <>{children}</>
 }
