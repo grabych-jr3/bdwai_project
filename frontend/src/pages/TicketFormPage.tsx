@@ -144,7 +144,7 @@ export function TicketFormPage() {
               onChange={(e) => setReporterId(e.target.value === '' ? '' : Number(e.target.value))}
             >
               <option value="">— wybierz —</option>
-              {residents.data?.map((r) => (
+              {residents.data?.filter((r) => r.isApproved).map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.fullName}
                 </option>

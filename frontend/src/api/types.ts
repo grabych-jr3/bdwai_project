@@ -9,6 +9,19 @@ export interface User {
   role: UserRole
   roomId: number | null
   roomLabel: string | null
+  isApproved: boolean
+}
+
+export interface RegisterRequest {
+  firstName: string
+  lastName: string
+  email: string
+  password: string
+  roomId: number
+}
+
+export interface RegisterResponse {
+  message: string
 }
 
 export interface Room {

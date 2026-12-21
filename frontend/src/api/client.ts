@@ -9,6 +9,8 @@ import type {
   LoginResponse,
   MonthlyReport,
   ReportFilter,
+  RegisterRequest,
+  RegisterResponse,
   ReportSummary,
   Room,
   RoomCreate,
@@ -114,13 +116,15 @@ function buildQuery(params: Record<string, string | number | undefined>): string
 interface RequestOptions {
   /** When false, a 401 is reported to the caller only (used by the login call). */
   handleUnauthorized?: boolean
+  /** When true, a 403 keeps the message sent by the API (e.g. "account awaiting approval"). */
+  keepForbiddenDetail?: boolean
 }
 
 async function request<T>(
   method: string,
   path: string,
   body?: unknown,
-  { handleUnauthorized = true }: RequestOptions = {},
+  { handleUnauthorized = true, keepForbiddenDetail = false }: RequestOptions = {},
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) {
@@ -152,7 +156,7 @@ async function request<T>(
       unauthorizedHandler?.()
       throw new ApiError(401, SESSION_EXPIRED_MESSAGE)
     }
-    if (response.status === 403) {
+    if (response.status === 403 && !keepForbiddenDetail) {
       throw new ApiError(403, FORBIDDEN_MESSAGE)
     }
     throw new ApiError(response.status, problemMessage(response.status, problem))
@@ -166,12 +170,18 @@ async function request<T>(
 
 // Auth
 export const login = (email: string, password: string) =>
-  request<LoginResponse>('POST', '/auth/login', { email, password }, { handleUnauthorized: false })
+  request<LoginResponse>('POST', '/auth/login', { email, password }, { handleUnauthorized: false, keepForbiddenDetail: true })
+export const register = (dto: RegisterRequest) =>
+  request<RegisterResponse>('POST', '/auth/register', dto, { handleUnauthorized: false })
 export const getMe = () => request<User>('GET', '/auth/me', undefined, { handleUnauthorized: false })
 
 // Users (administrator only)
 export const getUsers = (role?: UserRole) =>
   request<User[]>('GET', `/users${buildQuery({ role })}`)
+
+export const getPendingUsers = () => request<User[]>('GET', '/users/pending')
+export const approveUser = (id: number) => request<void>('POST', `/users/${id}/approve`)
+export const rejectUser = (id: number) => request<void>('DELETE', `/users/${id}/reject`)
 
 // Buildings
 export const getBuildings = () => request<Building[]>('GET', '/buildings')

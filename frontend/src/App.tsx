@@ -5,10 +5,12 @@ import { RequireRole } from './components/RequireRole'
 import { AuthProvider } from './context/AuthProvider'
 import { DictionariesPage } from './pages/DictionariesPage'
 import { LoginPage } from './pages/LoginPage'
+import { RegisterPage } from './pages/RegisterPage'
 import { ReportPage } from './pages/ReportPage'
 import { TicketDetailsPage } from './pages/TicketDetailsPage'
 import { TicketFormPage } from './pages/TicketFormPage'
 import { TicketListPage } from './pages/TicketListPage'
+import { UsersPage } from './pages/UsersPage'
 
 function App() {
   return (
@@ -16,6 +18,7 @@ function App() {
       <AuthProvider>
         <Routes>
           <Route path="login" element={<LoginPage />} />
+          <Route path="register" element={<RegisterPage />} />
           <Route
             element={
               <RequireAuth>
@@ -55,6 +58,14 @@ function App() {
               element={
                 <RequireRole roles={['Admin']}>
                   <DictionariesPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="users"
+              element={
+                <RequireRole roles={['Admin']}>
+                  <UsersPage />
                 </RequireRole>
               }
             />

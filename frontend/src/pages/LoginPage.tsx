@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import type { UserRole } from '../api/types'
 import { ErrorBanner } from '../components/Feedback'
@@ -80,6 +80,10 @@ export function LoginPage() {
           </button>
         </div>
       </form>
+
+      <p>
+        Nie masz konta? <Link to="/register">Zarejestruj się</Link>
+      </p>
 
       <div className="card demo-box">
         <h2>Konta demonstracyjne</h2>
