@@ -3,6 +3,7 @@ using DormTickets.Api.Dtos;
 using DormTickets.Api.Entities;
 using DormTickets.Api.Exceptions;
 using DormTickets.Api.Services;
+using DormTickets.Api.Services.Auth;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DormTickets.Tests;
@@ -14,13 +15,16 @@ public class TicketServiceTests : IDisposable
 
     public TicketServiceTests()
     {
-        _service = new TicketService(_db, new FakeTicketProcedures(_db), NullLogger<TicketService>.Instance);
+        _service = ServiceFor(FakeCurrentUser.Admin());
     }
+
+    private TicketService ServiceFor(ICurrentUser user) =>
+        new(_db, new FakeTicketProcedures(_db), user, NullLogger<TicketService>.Instance);
 
     public void Dispose() => _db.Dispose();
 
-    private static TicketCreateDto NewTicket(int categoryId = 1, int roomId = 1, int reporterId = 5) =>
-        new("Cieknący kran", "Kran w łazience cieknie od tygodnia.", categoryId, roomId, reporterId, TicketPriority.Medium);
+    private static TicketCreateDto NewTicket(int categoryId = 1, int? reporterId = null) =>
+        new("Cieknący kran", "Kran w łazience cieknie od tygodnia.", categoryId, TicketPriority.Medium, reporterId);
 
     private async Task<Ticket> AddTicketAsync(TicketStatus status, int roomId = 1, int reporterId = 5)
     {
@@ -43,7 +47,7 @@ public class TicketServiceTests : IDisposable
     [Fact]
     public async Task CreateAsync_WithValidData_CreatesTicketWithStatusNew()
     {
-        var result = await _service.CreateAsync(NewTicket());
+        var result = await ServiceFor(FakeCurrentUser.Resident()).CreateAsync(NewTicket());
 
         Assert.Equal(TicketStatus.New, result.Status);
         Assert.Equal("Cieknący kran", result.Title);
@@ -53,7 +57,7 @@ public class TicketServiceTests : IDisposable
     [Fact]
     public async Task CreateAsync_WithNonExistingCategory_ThrowsNotFound()
     {
-        await Assert.ThrowsAsync<NotFoundException>(() => _service.CreateAsync(NewTicket(categoryId: 999)));
+        await Assert.ThrowsAsync<NotFoundException>(() => ServiceFor(FakeCurrentUser.Resident()).CreateAsync(NewTicket(categoryId: 999)));
     }
 
     [Fact]
@@ -61,6 +65,16 @@ public class TicketServiceTests : IDisposable
     {
         // User 2 is a staff member in the seed data.
         await Assert.ThrowsAsync<BadRequestException>(() => _service.CreateAsync(NewTicket(reporterId: 2)));
+    }
+
+    [Fact]
+    public async Task CreateAsync_AsResident_UsesOwnRoomAndReporter()
+    {
+        // Resident 7 lives in room 3 (seed data).
+        var result = await ServiceFor(FakeCurrentUser.Resident(7)).CreateAsync(NewTicket());
+
+        Assert.Equal(7, result.ReporterId);
+        Assert.Equal(3, result.RoomId);
     }
 
     [Fact]
@@ -104,7 +118,7 @@ public class TicketServiceTests : IDisposable
     public async Task AddCommentAsync_ToNonExistingTicket_ThrowsNotFound()
     {
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            _service.AddCommentAsync(9999, new CommentCreateDto(5, "Komentarz")));
+            _service.AddCommentAsync(9999, new CommentCreateDto("Komentarz")));
     }
 
     [Fact]

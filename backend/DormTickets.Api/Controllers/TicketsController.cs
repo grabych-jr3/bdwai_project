@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using DormTickets.Api.Dtos;
 using DormTickets.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -29,8 +30,9 @@ public class TicketsController : ControllerBase
     public async Task<ActionResult<TicketDetailsDto>> GetById(int id, CancellationToken ct) =>
         Ok(await _tickets.GetByIdAsync(id, ct));
 
-    /// <summary>Creates a new ticket with status New.</summary>
+    /// <summary>Creates a new ticket with status New (resident: own; admin: on behalf of ReporterId). The room comes from the reporter.</summary>
     [HttpPost]
+    [Authorize(Roles = "Resident,Admin")]
     [ProducesResponseType(typeof(TicketDetailsDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -42,6 +44,7 @@ public class TicketsController : ControllerBase
 
     /// <summary>Updates title, description, category and priority of an open ticket.</summary>
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Resident,Admin")]
     [ProducesResponseType(typeof(TicketDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -50,6 +53,7 @@ public class TicketsController : ControllerBase
 
     /// <summary>Deletes a ticket that is New or Rejected.</summary>
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -61,6 +65,7 @@ public class TicketsController : ControllerBase
 
     /// <summary>Changes the status (InProgress, Resolved, Rejected). Assign and close have dedicated endpoints.</summary>
     [HttpPatch("{id:int}/status")]
+    [Authorize(Roles = "Staff,Admin")]
     [ProducesResponseType(typeof(TicketDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -69,6 +74,7 @@ public class TicketsController : ControllerBase
 
     /// <summary>Assigns a New ticket to a staff member (or to the least busy one when StaffId is omitted).</summary>
     [HttpPost("{id:int}/assign")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(TicketDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -78,6 +84,7 @@ public class TicketsController : ControllerBase
 
     /// <summary>Closes a Resolved ticket.</summary>
     [HttpPost("{id:int}/close")]
+    [Authorize(Roles = "Resident,Admin")]
     [ProducesResponseType(typeof(TicketDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]

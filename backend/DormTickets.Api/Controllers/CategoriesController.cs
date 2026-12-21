@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using DormTickets.Api.Dtos;
 using DormTickets.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -24,6 +25,7 @@ public class CategoriesController : ControllerBase
 
     /// <summary>Adds a category (name must be unique).</summary>
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(CategoryDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<CategoryDto>> Create(CategoryCreateDto dto, CancellationToken ct)

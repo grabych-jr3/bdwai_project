@@ -630,6 +630,11 @@ namespace DormTickets.Api.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -657,6 +662,7 @@ namespace DormTickets.Api.Migrations
                             Email = "anna.kowalska@uken-akademik.pl",
                             FirstName = "Anna",
                             LastName = "Kowalska",
+                            PasswordHash = "AQAAAAIAAYagAAAAEDBa90nFPLb6giQ2OZCJIeBdtSsT4FNdDqKRFU+udzLgJVjmgP+JLucgKF9i88slrA==",
                             Role = "Admin"
                         },
                         new
@@ -665,6 +671,7 @@ namespace DormTickets.Api.Migrations
                             Email = "piotr.nowak@uken-akademik.pl",
                             FirstName = "Piotr",
                             LastName = "Nowak",
+                            PasswordHash = "AQAAAAIAAYagAAAAEDBa90nFPLb6giQ2OZCJIeBdtSsT4FNdDqKRFU+udzLgJVjmgP+JLucgKF9i88slrA==",
                             Role = "Staff"
                         },
                         new
@@ -673,6 +680,7 @@ namespace DormTickets.Api.Migrations
                             Email = "marek.wisniewski@uken-akademik.pl",
                             FirstName = "Marek",
                             LastName = "Wiśniewski",
+                            PasswordHash = "AQAAAAIAAYagAAAAEDBa90nFPLb6giQ2OZCJIeBdtSsT4FNdDqKRFU+udzLgJVjmgP+JLucgKF9i88slrA==",
                             Role = "Staff"
                         },
                         new
@@ -681,6 +689,7 @@ namespace DormTickets.Api.Migrations
                             Email = "ewa.zielinska@uken-akademik.pl",
                             FirstName = "Ewa",
                             LastName = "Zielińska",
+                            PasswordHash = "AQAAAAIAAYagAAAAEDBa90nFPLb6giQ2OZCJIeBdtSsT4FNdDqKRFU+udzLgJVjmgP+JLucgKF9i88slrA==",
                             Role = "Staff"
                         },
                         new
@@ -689,6 +698,7 @@ namespace DormTickets.Api.Migrations
                             Email = "jakub.lewandowski@uken-akademik.pl",
                             FirstName = "Jakub",
                             LastName = "Lewandowski",
+                            PasswordHash = "AQAAAAIAAYagAAAAEDBa90nFPLb6giQ2OZCJIeBdtSsT4FNdDqKRFU+udzLgJVjmgP+JLucgKF9i88slrA==",
                             Role = "Resident",
                             RoomId = 1
                         },
@@ -698,6 +708,7 @@ namespace DormTickets.Api.Migrations
                             Email = "katarzyna.wojcik@uken-akademik.pl",
                             FirstName = "Katarzyna",
                             LastName = "Wójcik",
+                            PasswordHash = "AQAAAAIAAYagAAAAEDBa90nFPLb6giQ2OZCJIeBdtSsT4FNdDqKRFU+udzLgJVjmgP+JLucgKF9i88slrA==",
                             Role = "Resident",
                             RoomId = 2
                         },
@@ -707,6 +718,7 @@ namespace DormTickets.Api.Migrations
                             Email = "michal.kaminski@uken-akademik.pl",
                             FirstName = "Michał",
                             LastName = "Kamiński",
+                            PasswordHash = "AQAAAAIAAYagAAAAEDBa90nFPLb6giQ2OZCJIeBdtSsT4FNdDqKRFU+udzLgJVjmgP+JLucgKF9i88slrA==",
                             Role = "Resident",
                             RoomId = 3
                         },
@@ -716,6 +728,7 @@ namespace DormTickets.Api.Migrations
                             Email = "natalia.dabrowska@uken-akademik.pl",
                             FirstName = "Natalia",
                             LastName = "Dąbrowska",
+                            PasswordHash = "AQAAAAIAAYagAAAAEDBa90nFPLb6giQ2OZCJIeBdtSsT4FNdDqKRFU+udzLgJVjmgP+JLucgKF9i88slrA==",
                             Role = "Resident",
                             RoomId = 4
                         },
@@ -725,6 +738,7 @@ namespace DormTickets.Api.Migrations
                             Email = "tomasz.szymanski@uken-akademik.pl",
                             FirstName = "Tomasz",
                             LastName = "Szymański",
+                            PasswordHash = "AQAAAAIAAYagAAAAEDBa90nFPLb6giQ2OZCJIeBdtSsT4FNdDqKRFU+udzLgJVjmgP+JLucgKF9i88slrA==",
                             Role = "Resident",
                             RoomId = 6
                         });
