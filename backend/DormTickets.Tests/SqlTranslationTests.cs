@@ -80,6 +80,18 @@ public class SqlTranslationTests : IDisposable
     public void Buildings_InUseCheck_Translates() =>
         AssertSql(_db.Rooms.Where(r => r.BuildingId == 1 && (r.Residents.Any() || r.Tickets.Any())).ToQueryString(), "EXISTS");
 
+    [Fact]
+    public void Users_Pending_Translates() =>
+        AssertSql(_db.Users.AsNoTracking().Where(u => !u.IsApproved).OrderBy(u => u.Id)
+            .Select(u => new UserDto(u.Id, u.FirstName + " " + u.LastName, u.Email, u.Role, u.RoomId,
+                u.Room == null ? null : u.Room.Building.Name + ", pokój " + u.Room.Number, u.IsApproved))
+            .ToQueryString(), "IsApproved");
+
+    [Fact]
+    public void Login_UserLookup_Translates() =>
+        AssertSql(_db.Users.Include(u => u.Room).ThenInclude(r => r!.Building)
+            .Where(u => u.Email.ToLower() == "a@b.pl").ToQueryString(), "LOWER");
+
     private static void AssertSql(string sql, string expectedFragment)
     {
         Assert.False(string.IsNullOrWhiteSpace(sql));

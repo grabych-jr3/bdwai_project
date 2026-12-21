@@ -10,5 +10,8 @@ public class User
     public UserRole Role { get; set; }
     public int? RoomId { get; set; }
 
+    /// <summary>False for self-registered residents until an administrator approves the account.</summary>
+    public bool IsApproved { get; set; } = true;
+
     public Room? Room { get; set; }
 }

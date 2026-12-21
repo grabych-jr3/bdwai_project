@@ -17,8 +17,9 @@ public class BuildingsController : ControllerBase
         _buildings = buildings;
     }
 
-    /// <summary>Lists buildings with their rooms.</summary>
+    /// <summary>Lists buildings with their rooms (public: the registration form needs it).</summary>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(List<BuildingDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<BuildingDto>>> GetAll(CancellationToken ct) =>
         Ok(await _buildings.GetAllAsync(ct));

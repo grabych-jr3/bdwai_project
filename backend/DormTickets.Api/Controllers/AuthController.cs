@@ -22,8 +22,18 @@ public class AuthController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(LoginResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<LoginResponseDto>> Login(LoginDto dto, CancellationToken ct) =>
         Ok(await _auth.LoginAsync(dto.Email, dto.Password, ct));
+
+    /// <summary>Registers a resident; the account must be approved by an administrator before the first login.</summary>
+    [HttpPost("register")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(RegisterResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<RegisterResponseDto>> Register(RegisterDto dto, CancellationToken ct) =>
+        StatusCode(StatusCodes.Status201Created, await _auth.RegisterAsync(dto, ct));
 
     /// <summary>Returns the signed-in user.</summary>
     [HttpGet("me")]
