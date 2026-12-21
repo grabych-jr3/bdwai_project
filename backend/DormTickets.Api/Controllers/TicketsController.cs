@@ -17,7 +17,7 @@ public class TicketsController : ControllerBase
         _tickets = tickets;
     }
 
-    /// <summary>Lists tickets, optionally filtered by status, priority, building, category, people or text.</summary>
+    /// <summary>Lists tickets, optionally filtered by status, priority, building, category, people or text. Staff: scope=mine (default) or scope=available (New, not assigned).</summary>
     [HttpGet]
     [ProducesResponseType(typeof(List<TicketListItemDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<List<TicketListItemDto>>> GetAll([FromQuery] TicketFilter filter, CancellationToken ct) =>
@@ -72,7 +72,7 @@ public class TicketsController : ControllerBase
     public async Task<ActionResult<TicketDetailsDto>> ChangeStatus(int id, TicketStatusChangeDto dto, CancellationToken ct) =>
         Ok(await _tickets.ChangeStatusAsync(id, dto.Status, ct));
 
-    /// <summary>Assigns a New ticket to a staff member (or to the least busy one when StaffId is omitted).</summary>
+    /// <summary>Assigns a New ticket, or reassigns an Assigned one, to a staff member (the least busy one when StaffId is omitted).</summary>
     [HttpPost("{id:int}/assign")]
     [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(TicketDetailsDto), StatusCodes.Status200OK)]
@@ -81,6 +81,15 @@ public class TicketsController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<TicketDetailsDto>> Assign(int id, TicketAssignDto dto, CancellationToken ct) =>
         Ok(await _tickets.AssignAsync(id, dto.StaffId, ct));
+
+    /// <summary>Staff takes a New, unassigned ticket (it becomes Assigned to the caller); 409 when it is already taken.</summary>
+    [HttpPost("{id:int}/take")]
+    [Authorize(Roles = "Staff")]
+    [ProducesResponseType(typeof(TicketDetailsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TicketDetailsDto>> Take(int id, CancellationToken ct) =>
+        Ok(await _tickets.TakeAsync(id, ct));
 
     /// <summary>Closes a Resolved ticket.</summary>
     [HttpPost("{id:int}/close")]

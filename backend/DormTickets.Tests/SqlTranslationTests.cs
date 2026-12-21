@@ -1,5 +1,6 @@
 using DormTickets.Api.Data;
 using DormTickets.Api.Dtos;
+using DormTickets.Api.Entities;
 using DormTickets.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -91,6 +92,38 @@ public class SqlTranslationTests : IDisposable
     public void Login_UserLookup_Translates() =>
         AssertSql(_db.Users.Include(u => u.Room).ThenInclude(r => r!.Building)
             .Where(u => u.Email.ToLower() == "a@b.pl").ToQueryString(), "LOWER");
+
+    [Theory]
+    [InlineData(UserRole.Admin, null)]
+    [InlineData(UserRole.Resident, null)]
+    [InlineData(UserRole.Staff, null)]
+    [InlineData(UserRole.Staff, TicketScope.Mine)]
+    [InlineData(UserRole.Staff, TicketScope.Available)]
+    public void Tickets_List_Translates(UserRole role, TicketScope? scope)
+    {
+        var filter = new TicketFilter
+        {
+            Scope = scope,
+            Status = TicketStatus.New,
+            Priority = TicketPriority.Urgent,
+            BuildingId = 1,
+            CategoryId = 1,
+            AssigneeId = 2,
+            ReporterId = 5,
+            Search = "kran"
+        };
+
+        AssertSql(TicketQueries.List(_db.Tickets.AsNoTracking(), filter, role, 2).ToQueryString(), "ORDER BY");
+    }
+
+    [Fact]
+    public void Tickets_AvailableScope_FiltersNewUnassigned()
+    {
+        var sql = TicketQueries.List(_db.Tickets, new TicketFilter { Scope = TicketScope.Available }, UserRole.Staff, 2)
+            .ToQueryString();
+
+        Assert.Contains("IS NULL", sql);
+    }
 
     private static void AssertSql(string sql, string expectedFragment)
     {

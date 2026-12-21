@@ -20,8 +20,8 @@ internal class FakeTicketProcedures : ITicketProcedures
     {
         var ticket = await _db.Tickets.FirstOrDefaultAsync(t => t.Id == ticketId, cancellationToken)
             ?? throw new NotFoundException("Ticket not found.");
-        if (ticket.Status != TicketStatus.New)
-            throw new ConflictException("Ticket can be assigned only when its status is New.");
+        if (ticket.Status is not (TicketStatus.New or TicketStatus.Assigned))
+            throw new ConflictException("Ticket can be assigned only when its status is New or Assigned.");
 
         if (staffId.HasValue)
         {

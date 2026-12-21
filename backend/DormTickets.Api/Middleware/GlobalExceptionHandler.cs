@@ -43,7 +43,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         ForbiddenException e => (StatusCodes.Status403Forbidden, "Brak dostępu", e.Message),
         // Errors raised by the stored procedures (THROW 50001-50005); the SQL text is English, so map to Polish here.
         SqlException e when e.Number == 50001 => (StatusCodes.Status404NotFound, "Nie znaleziono zasobu", "Nie znaleziono zgłoszenia."),
-        SqlException e when e.Number == 50002 => (StatusCodes.Status409Conflict, "Konflikt", "Zgłoszenie można przypisać tylko w statusie New."),
+        SqlException e when e.Number == 50002 => (StatusCodes.Status409Conflict, "Konflikt", "Zgłoszenie można przypisać tylko w stanie Nowe lub Przypisane."),
         SqlException e when e.Number == 50003 => (StatusCodes.Status400BadRequest, "Niepoprawne żądanie", "Wskazany użytkownik nie jest pracownikiem obsługi."),
         SqlException e when e.Number == 50004 => (StatusCodes.Status409Conflict, "Konflikt", "Brak dostępnych pracowników do przypisania zgłoszenia."),
         SqlException e when e.Number == 50005 => (StatusCodes.Status409Conflict, "Konflikt", "Zgłoszenie można zamknąć tylko w statusie Resolved."),

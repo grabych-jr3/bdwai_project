@@ -36,46 +36,11 @@ public class TicketService : ITicketService
         if (filter.Priority.HasValue)
             InputGuard.RequireDefined(filter.Priority.Value, "Priorytet");
 
-        var query = _db.Tickets.AsNoTracking().AsQueryable();
+        if (filter.Scope.HasValue)
+            InputGuard.RequireDefined(filter.Scope.Value, "Zakres");
 
-        // Ownership: a resident sees only own tickets, staff only assigned ones, admin everything.
-        var userId = _currentUser.UserId;
-        if (_currentUser.IsInRole(UserRole.Resident))
-            query = query.Where(t => t.ReporterId == userId);
-        else if (_currentUser.IsInRole(UserRole.Staff))
-            query = query.Where(t => t.AssigneeId == userId);
-
-        if (filter.Status.HasValue)
-            query = query.Where(t => t.Status == filter.Status.Value);
-        if (filter.Priority.HasValue)
-            query = query.Where(t => t.Priority == filter.Priority.Value);
-        if (filter.BuildingId.HasValue)
-            query = query.Where(t => t.Room.BuildingId == filter.BuildingId.Value);
-        if (filter.CategoryId.HasValue)
-            query = query.Where(t => t.CategoryId == filter.CategoryId.Value);
-        if (filter.AssigneeId.HasValue)
-            query = query.Where(t => t.AssigneeId == filter.AssigneeId.Value);
-        if (filter.ReporterId.HasValue)
-            query = query.Where(t => t.ReporterId == filter.ReporterId.Value);
-        if (!string.IsNullOrWhiteSpace(filter.Search))
-        {
-            var search = filter.Search.Trim();
-            query = query.Where(t => t.Title.Contains(search) || t.Description.Contains(search));
-        }
-
-        return await query
-            .OrderByDescending(t => t.CreatedAt)
-            .Select(t => new TicketListItemDto(
-                t.Id,
-                t.Title,
-                t.Status,
-                t.Priority,
-                t.Category.Name,
-                t.Room.Building.Name,
-                t.Room.Number,
-                t.Reporter.FirstName + " " + t.Reporter.LastName,
-                t.Assignee == null ? null : t.Assignee.FirstName + " " + t.Assignee.LastName,
-                t.CreatedAt))
+        return await TicketQueries
+            .List(_db.Tickets.AsNoTracking(), filter, _currentUser.Role, _currentUser.UserId)
             .ToListAsync(ct);
     }
 
@@ -243,6 +208,21 @@ public class TicketService : ITicketService
         return await LoadDetailsAsync(id, ct);
     }
 
+    public async Task<TicketDetailsDto> TakeAsync(int id, CancellationToken ct = default)
+    {
+        if (!_currentUser.IsInRole(UserRole.Staff))
+            throw new ForbiddenException("Zgłoszenie może wziąć tylko pracownik obsługi.");
+
+        var access = await GetAccessInfoAsync(id, ct);
+        if (!IsAvailable(access))
+            throw new ConflictException("Zgłoszenie zostało już przypisane lub nie jest w stanie Nowe.");
+
+        await _procedures.AssignAsync(id, _currentUser.UserId, ct);
+
+        _logger.LogInformation("Ticket {TicketId} taken by staff user {UserId}", id, _currentUser.UserId);
+        return await LoadDetailsAsync(id, ct);
+    }
+
     public async Task<TicketDetailsDto> CloseAsync(int id, CancellationToken ct = default)
     {
         var access = await GetAccessInfoAsync(id, ct);
@@ -278,6 +258,8 @@ public class TicketService : ITicketService
     {
         var access = await GetAccessInfoAsync(ticketId, ct);
         EnsureCanView(access);
+        if (_currentUser.IsInRole(UserRole.Staff) && access.AssigneeId != _currentUser.UserId)
+            throw new ForbiddenException("Aby komentować zgłoszenie, najpierw je weź.");
 
         var content = InputGuard.RequireText(dto.Content, "Treść komentarza", 1, 1000);
         var authorId = _currentUser.UserId;
@@ -326,13 +308,17 @@ public class TicketService : ITicketService
         {
             UserRole.Admin => true,
             UserRole.Resident => ticket.ReporterId == userId,
-            UserRole.Staff => ticket.AssigneeId == userId,
+            // Staff see the tickets assigned to them and the free ones they could take.
+            UserRole.Staff => ticket.AssigneeId == userId || IsAvailable(ticket),
             _ => false
         };
 
         if (!allowed)
             throw new ForbiddenException("Nie masz dostępu do tego zgłoszenia.");
     }
+
+    private static bool IsAvailable(AccessInfo ticket) =>
+        ticket.Status == TicketStatus.New && ticket.AssigneeId is null;
 
     private void RequireAdmin(string message)
     {
