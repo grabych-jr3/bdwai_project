@@ -43,8 +43,9 @@ public static class SeedData
         new() { Id = 9, FirstName = "Tomasz", LastName = "Szymański", Email = "tomasz.szymanski@uken-akademik.pl", Role = UserRole.Resident, RoomId = 6 }
     ];
 
+    // Values are UTC; Kind is left unspecified so EF emits plain datetime2 literals.
     private static DateTime Utc(int day, int hour, int minute) =>
-        new(2026, 12, day, hour, minute, 0, DateTimeKind.Utc);
+        new(2026, 12, day, hour, minute, 0, DateTimeKind.Unspecified);
 
     public static readonly Ticket[] Tickets =
     [
