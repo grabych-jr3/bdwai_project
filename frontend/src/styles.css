@@ -597,69 +597,78 @@ th.num {
   padding-left: 2.3rem;
 }
 
-.ticket-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-  gap: 1rem;
+.ticket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.ticket-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  height: 100%;
-  padding: 1.1rem;
+.ticket-row {
+  display: grid;
+  grid-template-columns:
+    4.75rem minmax(0, 1fr) minmax(0, 6.5rem) minmax(0, 12.5rem)
+    minmax(0, 8.5rem) 5.25rem 6.75rem;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-height: 56px;
+  padding: 0.4rem 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   color: var(--text);
   text-decoration: none;
-  overflow-wrap: anywhere;
 }
 
-.ticket-card:hover {
+.ticket-row:hover {
   border-color: var(--accent);
 }
 
-.ticket-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
+.ticket-row-title,
+.ticket-row-meta > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticket-row-title {
+  font-weight: 700;
+}
+
+.ticket-row-meta {
+  display: contents;
   font-size: 0.85rem;
 }
 
-.ticket-card-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  font-weight: 600;
-  font-size: 1.05rem;
-  line-height: 1.4;
+.ticket-row-meta > span {
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
-.ticket-card-meta {
-  font-size: 0.88rem;
+.ticket-row-status {
+  grid-column: -2;
+  grid-row: 1;
+  justify-self: end;
 }
 
-.ticket-card-bottom {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.75rem;
-  margin-top: auto;
-  padding-top: 0.3rem;
-  font-size: 0.82rem;
-}
+@media (max-width: 1000px) {
+  .ticket-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+    padding: 0.55rem 0.8rem;
+  }
 
-.ticket-card-assignee {
-  margin-left: auto;
+  .ticket-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 
 /* Ticket details */

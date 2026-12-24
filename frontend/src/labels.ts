@@ -46,6 +46,15 @@ export function formatDate(value: string | null): string {
   return date.toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' })
 }
 
+/** Date without the time (dd.MM.yyyy). */
+export function formatDay(value: string): string {
+  const date = parseDate(value)
+  if (Number.isNaN(date.getTime())) {
+    return value
+  }
+  return date.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
 /** Day, month and time only (dd.MM HH:mm). */
 export function formatShortDate(value: string): string {
   const date = parseDate(value)

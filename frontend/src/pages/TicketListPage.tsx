@@ -8,7 +8,7 @@ import { Icon } from '../components/Icon'
 import { useAuth } from '../context/auth'
 import { useDebounced } from '../hooks/useDebounced'
 import { useLoad } from '../hooks/useLoad'
-import { formatDate, priorityLabels, priorityOptions, statusLabels, statusOptions } from '../labels'
+import { formatDay, priorityLabels, priorityOptions, statusLabels, statusOptions } from '../labels'
 
 const loadBuildings = () => getBuildings()
 const loadCategories = () => getCategories()
@@ -115,22 +115,26 @@ export function TicketListPage({ scope }: { scope?: 'available' }) {
       {tickets.loading && !tickets.data && <Loading />}
       {tickets.data && tickets.data.length === 0 && <Empty text={scope === 'available' ? 'Brak zgłoszeń do wzięcia' : 'Brak zgłoszeń'} />}
       {tickets.data && tickets.data.length > 0 && (
-        <ul className="ticket-grid">
+        <ul className="ticket-list">
           {tickets.data.map((t) => (
             <li key={t.id}>
-              <Link className="ticket-card" to={`/tickets/${t.id}`}>
-                <span className="ticket-card-top">
+              <Link className="ticket-row" to={`/tickets/${t.id}`}>
+                <span className="ticket-row-priority">
                   <PriorityBadge priority={t.priority} />
-                  <span className="muted">{t.categoryName}</span>
                 </span>
-                <span className="ticket-card-title">{t.title}</span>
-                <span className="ticket-card-meta muted">
-                  {t.buildingName} · pokój {t.roomNumber}
+                <span className="ticket-row-title" title={t.title}>
+                  {t.title}
                 </span>
-                <span className="ticket-card-bottom">
+                <span className="ticket-row-meta muted">
+                  <span>{t.categoryName}</span>
+                  <span>
+                    {t.buildingName} · pokój {t.roomNumber}
+                  </span>
+                  <span>{t.assigneeName ?? 'Nieprzypisane'}</span>
+                  <span>{formatDay(t.createdAt)}</span>
+                </span>
+                <span className="ticket-row-status">
                   <StatusBadge status={t.status} />
-                  <span className="muted">{formatDate(t.createdAt)}</span>
-                  <span className="ticket-card-assignee muted">{t.assigneeName ?? 'Nieprzypisane'}</span>
                 </span>
               </Link>
             </li>
