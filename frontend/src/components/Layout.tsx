@@ -28,7 +28,7 @@ function navFor(role: UserRole): NavItem[] {
         { to: '/tickets', label: 'Wszystkie zgłoszenia', end: true },
         { to: '/report', label: 'Raport' },
         { to: '/users', label: 'Użytkownicy' },
-        { to: '/dictionaries', label: 'Słowniki' },
+        { to: '/facilities', label: 'Budynki i kategorie' },
       ]
   }
 }

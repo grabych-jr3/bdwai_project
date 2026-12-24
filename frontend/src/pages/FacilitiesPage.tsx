@@ -56,7 +56,7 @@ function RoomAdder({ building, busy, onAdd }: { building: Building; busy: boolea
   )
 }
 
-export function DictionariesPage() {
+export function FacilitiesPage() {
   const buildings = useLoad(loadBuildings)
   const categories = useLoad(loadCategories)
 
@@ -156,7 +156,7 @@ export function DictionariesPage() {
 
   return (
     <>
-      <h1>Słowniki</h1>
+      <h1>Budynki i kategorie</h1>
       {message?.type === 'ok' && <SuccessBanner message={message.text} />}
       {message?.type === 'error' && <ErrorBanner message={message.text} />}
 

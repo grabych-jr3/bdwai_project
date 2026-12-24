@@ -3,7 +3,7 @@ import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
 import { RequireRole } from './components/RequireRole'
 import { AuthProvider } from './context/AuthProvider'
-import { DictionariesPage } from './pages/DictionariesPage'
+import { FacilitiesPage } from './pages/FacilitiesPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ReportPage } from './pages/ReportPage'
@@ -62,10 +62,10 @@ function App() {
               }
             />
             <Route
-              path="dictionaries"
+              path="facilities"
               element={
                 <RequireRole roles={['Admin']}>
-                  <DictionariesPage />
+                  <FacilitiesPage />
                 </RequireRole>
               }
             />
