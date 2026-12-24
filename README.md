@@ -14,9 +14,9 @@ Użytkownicy logują się adresem e-mail i hasłem (strona `/login`). API zwraca
 
 | Rola | Co może zrobić |
 |------|----------------|
-| Mieszkaniec (`Resident`) | Rejestruje się samodzielnie (konto musi zatwierdzić administrator), widzi własne zgłoszenia, dodaje nowe zgłoszenia (pokój jest brany z jego profilu), edytuje własne zgłoszenie dopóki ma status New, komentuje własne zgłoszenia, zamyka własne zgłoszenie ze statusem Resolved. |
+| Mieszkaniec (`Resident`) | Rejestruje się samodzielnie (konto musi zatwierdzić administrator), widzi własne zgłoszenia, dodaje nowe zgłoszenia (pokój jest brany z jego profilu), edytuje własne zgłoszenie dopóki ma status New, komentuje własne zgłoszenia, które nie są rozwiązane ani odrzucone. Tylko mieszkaniec może tworzyć zgłoszenia. |
 | Pracownik (`Staff`) | Widzi zgłoszenia przypisane do siebie („Moje zadania”) oraz nowe, jeszcze nieprzypisane zgłoszenia („Do wzięcia”); może wziąć nowe zgłoszenie dla siebie („Biorę to zgłoszenie”), rozpoczyna realizację, oznacza zgłoszenie jako rozwiązane, komentuje zgłoszenia przypisane do siebie. |
-| Administrator (`Admin`) | Widzi wszystkie zgłoszenia, dodaje zgłoszenia w imieniu mieszkańca, przypisuje pracownika (ręcznie lub automatycznie) i może przepisać zgłoszenie w stanie Assigned na innego pracownika, odrzuca, edytuje, usuwa (status New/Rejected) i zamyka zgłoszenia, przegląda raporty, zarządza słownikami (budynki, pokoje, kategorie), zatwierdza lub odrzuca rejestracje i przegląda listę użytkowników. |
+| Administrator (`Admin`) | Widzi wszystkie zgłoszenia (sam ich nie tworzy), przypisuje pracownika (ręcznie lub automatycznie) i może przepisać zgłoszenie w stanie Assigned na innego pracownika, odrzuca, edytuje, usuwa (status New/Rejected) zgłoszenia, przegląda raporty, zarządza budynkami, pokojami i kategoriami (strona „Budynki i kategorie”), zatwierdza lub odrzuca rejestracje i przegląda listę użytkowników. |
 
 ### Logowanie i konta demonstracyjne
 
@@ -58,16 +58,15 @@ Frontend zapisuje sesję (token, czas wygaśnięcia, dane użytkownika) w `local
 | Logowanie, `GET /api/auth/me` | tak | tak | tak |
 | Rejestracja (`POST /api/auth/register`) | anonimowo (powstaje konto mieszkańca) | – | – |
 | Lista i szczegóły zgłoszeń | własne | przypisane + nowe nieprzypisane (do wzięcia) | wszystkie |
-| Utworzenie zgłoszenia | tak (jako on sam) | nie | tak (w imieniu mieszkańca, `reporterId`) |
-| Edycja zgłoszenia | własne, tylko status New | nie | status inny niż Closed/Rejected |
+| Utworzenie zgłoszenia | tak (jako on sam) | nie | nie |
+| Edycja zgłoszenia | własne, tylko status New | nie | status inny niż Resolved/Rejected |
 | Usunięcie zgłoszenia (New/Rejected) | nie | nie | tak |
 | Przypisanie pracownika (New) i przepisanie na innego (Assigned) | nie | nie | tak |
 | Wzięcie nowego, nieprzypisanego zgłoszenia (`take`) | nie | tak | nie (przypisuje ręcznie) |
 | Rozpoczęcie realizacji / rozwiązanie | nie | przypisane | tak |
 | Odrzucenie zgłoszenia | nie | nie | tak |
-| Zamknięcie zgłoszenia (Resolved) | własne | nie | tak |
 | Komentarze – odczyt | własne | przypisane i do wzięcia | wszystkie |
-| Komentarze – dodanie (nie do Closed) | własne | tylko przypisane do siebie (najpierw trzeba zgłoszenie wziąć) | wszystkie |
+| Komentarze – dodanie (nie do Resolved/Rejected) | własne | tylko przypisane do siebie (najpierw trzeba zgłoszenie wziąć) | wszystkie |
 | Budynki (z pokojami) – odczyt | tak (także bez logowania) | tak | tak |
 | Kategorie – odczyt | tak | tak | tak |
 | Budynki i kategorie – dodawanie | nie | nie | tak |
@@ -84,28 +83,27 @@ Frontend zapisuje sesję (token, czas wygaśnięcia, dane użytkownika) w `local
 - raport zbiorczy (według statusu, budynku, kategorii ze średnim czasem realizacji i pracowników);
 - raport miesięczny (zgłoszone i rozwiązane w miesiącu, średni czas realizacji, odsetek zgłoszeń pilnych) oraz macierz budynek × kategoria;
 - logowanie (JWT), role z uprawnieniami egzekwowanymi w API, jednolite komunikaty błędów po polsku i logi aplikacji (Serilog);
-- słowniki: dodawanie budynków i kategorii, usuwanie budynków (tylko gdy nie ma w nich mieszkańców ani zgłoszeń), dodawanie i usuwanie pokoi;
+- strona „Budynki i kategorie”: dodawanie budynków i kategorii, usuwanie budynków (tylko gdy nie ma w nich mieszkańców ani zgłoszeń), dodawanie i usuwanie pokoi;
 - samodzielna rejestracja mieszkańców z zatwierdzaniem kont przez administratora.
 
 ### Proces zgłoszenia
 
 ```
-New -> Assigned -> InProgress -> Resolved -> Closed
+New -> Assigned -> InProgress -> Resolved
  \        \
   +--------+--> Rejected
 ```
 
 | Krok | Przejście | Wykonuje |
 |------|-----------|----------|
-| Zgłoszenie | → New | Mieszkaniec (lub administrator w jego imieniu) |
+| Zgłoszenie | → New | Mieszkaniec |
 | Przypisanie | New → Assigned | Administrator (`sp_AssignTicket`) albo pracownik, który bierze zgłoszenie dla siebie (`POST /api/tickets/{id}/take`, też przez `sp_AssignTicket`) |
 | Przepisanie | Assigned → Assigned (inny pracownik) | Administrator (`sp_AssignTicket`) |
 | Rozpoczęcie prac | Assigned → InProgress | Przypisany pracownik |
-| Rozwiązanie | InProgress → Resolved | Przypisany pracownik |
-| Zamknięcie | Resolved → Closed | Administrator lub zgłaszający mieszkaniec (`sp_CloseTicket`) |
+| Rozwiązanie | InProgress → Resolved | Przypisany pracownik lub administrator (`PATCH /api/tickets/{id}/status`, procedura `sp_ResolveTicket`) |
 | Odrzucenie | New / Assigned → Rejected | Administrator |
 
-Wzięcie zgłoszenia jest możliwe tylko dla zgłoszenia w stanie New bez pracownika; jeśli ktoś był szybszy, API zwraca 409. Przepisać można tylko zgłoszenie w stanie New lub Assigned (nie InProgress). Wszystkie inne przejścia są odrzucane przez API kodem 409.
+Wzięcie zgłoszenia jest możliwe tylko dla zgłoszenia w stanie New bez pracownika; jeśli ktoś był szybszy, API zwraca 409. Przepisać można tylko zgłoszenie w stanie New lub Assigned (nie InProgress). Statusy Resolved i Rejected są końcowe: takich zgłoszeń nie można edytować ani komentować. Wszystkie inne przejścia są odrzucane przez API kodem 409.
 
 ## 2. Technologie
 
@@ -133,7 +131,7 @@ Wzięcie zgłoszenia jest możliwe tylko dla zgłoszenia w stanie New bez pracow
 │   │   ├── Dtos/                 # DTO i walidacja (DataAnnotations)
 │   │   ├── Middleware/           # GlobalExceptionHandler, ProblemResponse, ApiValidation (ProblemDetails)
 │   │   ├── Migrations/           # InitialCreate, AddDatabaseObjects, AddUserPasswordHash,
-│   │   │                         #   AddUserApproval, AllowTicketReassignment
+│   │   │                         #   AddUserApproval, AllowTicketReassignment, RemoveClosedStatus
 │   │   └── logs/                 # pliki logów (tworzone przy uruchomieniu, poza repozytorium)
 │   └── DormTickets.Tests/        # testy xUnit
 ├── frontend/                     # aplikacja React (Vite)
@@ -197,7 +195,6 @@ erDiagram
         datetime2 CreatedAt
         datetime2 AssignedAt "nullable"
         datetime2 ResolvedAt "nullable"
-        datetime2 ClosedAt "nullable"
     }
     TicketComments {
         int Id PK
@@ -242,12 +239,12 @@ erDiagram
 
 ## 5. Obiekty bazy danych
 
-Obiekty są tworzone w migracji `Migrations/*_AddDatabaseObjects.cs` (`migrationBuilder.Sql`), więc powstają automatycznie przy `dotnet ef database update`. Migracja `AllowTicketReassignment` zmienia `sp_AssignTicket` (`CREATE OR ALTER`); jej `Down` przywraca pierwotną wersję.
+Obiekty są tworzone w migracji `Migrations/*_AddDatabaseObjects.cs` (`migrationBuilder.Sql`), więc powstają automatycznie przy `dotnet ef database update`. Migracja `AllowTicketReassignment` zmienia `sp_AssignTicket` (`CREATE OR ALTER`); jej `Down` przywraca pierwotną wersję. Migracja `RemoveClosedStatus` zamienia status Closed na Resolved, porządkuje historię statusów, aktualizuje widok, zastępuje procedurę `sp_CloseTicket` procedurą `sp_ResolveTicket` i usuwa kolumnę `Tickets.ClosedAt`.
 
 | Nazwa | Typ | Przeznaczenie | Użycie w aplikacji |
 |-------|-----|---------------|--------------------|
 | `sp_AssignTicket(@TicketId, @StaffId = NULL)` | procedura | W transakcji sprawdza, że zgłoszenie ma status New lub Assigned (przepisanie na innego pracownika – od migracji `AllowTicketReassignment`), ustawia `AssigneeId`, status Assigned i `AssignedAt`. Gdy `@StaffId` jest NULL, wybiera pracownika z najmniejszą liczbą zgłoszeń Assigned/InProgress. | `POST /api/tickets/{id}/assign` (administrator) i `POST /api/tickets/{id}/take` (pracownik) → `TicketService.AssignAsync` / `TakeAsync` → `SqlTicketProcedures` |
-| `sp_CloseTicket(@TicketId)` | procedura | W transakcji sprawdza, że zgłoszenie ma status Resolved, ustawia status Closed i `ClosedAt`. | `POST /api/tickets/{id}/close` → `TicketService.CloseAsync` → `SqlTicketProcedures` |
+| `sp_ResolveTicket(@TicketId, @StaffId)` | procedura | W transakcji sprawdza, że zgłoszenie ma status InProgress, a `@StaffId` to przypisany pracownik lub administrator; ustawia status Resolved i `ResolvedAt`. | `PATCH /api/tickets/{id}/status` ze statusem Resolved → `TicketService.ChangeStatusAsync` → `SqlTicketProcedures` |
 | `fn_AvgResolutionHours(@CategoryId)` | funkcja skalarna | Średni czas realizacji (w godzinach, `DECIMAL(10,2)`) zgłoszeń z ustawionym `ResolvedAt`; przy NULL liczy dla wszystkich kategorii. | `GET /api/reports/summary` (pole `AvgResolutionHours` w sekcji kategorii) przez `AppDbContext.AvgResolutionHours` w `ReportService` |
 | `trg_Tickets_StatusHistory` | trigger AFTER INSERT, UPDATE na `Tickets` | Przy dodaniu zgłoszenia i każdej zmianie statusu zapisuje wiersz w `TicketStatusHistory` (stary i nowy status, czas). | Automatycznie; historia widoczna w `GET /api/tickets/{id}` i na stronie szczegółów |
 | `vw_TicketReport` | widok | Łączy `Tickets`, `Rooms`, `Buildings`, `Categories` i `Users` (zgłaszający, pracownik); zawiera czas realizacji w godzinach. | `GET /api/reports/summary`, `GET /api/reports/tickets` (`ReportService`), strona „Raport” |
@@ -264,7 +261,8 @@ Procedury zgłaszają błędy przez `THROW`, a `GlobalExceptionHandler` zamienia
 | 50002 | Przypisać można tylko zgłoszenie ze statusem New lub Assigned („Zgłoszenie można przypisać tylko w stanie Nowe lub Przypisane.”) | `sp_AssignTicket` | 409 Conflict |
 | 50003 | Wskazany użytkownik nie jest pracownikiem | `sp_AssignTicket` | 400 Bad Request |
 | 50004 | Brak dostępnych pracowników | `sp_AssignTicket` | 409 Conflict |
-| 50005 | Zamknąć można tylko zgłoszenie ze statusem Resolved | `sp_CloseTicket` | 409 Conflict |
+| 50005 | Rozwiązać można tylko zgłoszenie ze statusem InProgress („Zgłoszenie można oznaczyć jako rozwiązane tylko w stanie W realizacji.”) | `sp_ResolveTicket` | 409 Conflict |
+| 50006 | Rozwiązać zgłoszenie może tylko przypisany pracownik lub administrator | `sp_ResolveTicket` | 403 Forbidden |
 
 Pozostałe wyjątki aplikacyjne i format odpowiedzi opisuje sekcja „Obsługa błędów” (7.2).
 
@@ -296,6 +294,8 @@ Pozostałe wyjątki aplikacyjne i format odpowiedzi opisuje sekcja „Obsługa b
    **Uwaga (aktualizacja z wersji 4.0):** doszła migracja `AddUserPasswordHash` (kolumna `Users.PasswordHash` i hasło demo `Haslo123!` dla kont z danych testowych). Po pobraniu nowego kodu trzeba ponownie wykonać `dotnet restore` oraz `dotnet ef database update --project DormTickets.Api`; bez tego logowanie nie zadziała.
 
    **Uwaga (aktualizacja z poprzedniej wersji):** doszły migracje `AddUserApproval` (kolumna `Users.IsApproved`, rejestracja i zatwierdzanie kont) oraz `AllowTicketReassignment` (nowa wersja procedury `sp_AssignTicket`). Po pobraniu nowego kodu trzeba ponownie wykonać `dotnet ef database update --project DormTickets.Api`; bez tego API zwróci błąd 500 (brak kolumny `IsApproved`), a pracownicy i administrator nie będą mogli przepisywać zgłoszeń.
+
+   **Uwaga (usunięcie statusu Closed):** doszła migracja `RemoveClosedStatus`. Po pobraniu nowego kodu trzeba wykonać `dotnet ef database update --project DormTickets.Api`. Zgłoszenia ze statusem Closed stają się Resolved. Cofnięcie migracji nie przywraca ich dawnego statusu ani dat zamknięcia (poza zgłoszeniem z danych testowych).
 
 3. Uruchom API (http://localhost:5080, Swagger: http://localhost:5080/swagger):
 
@@ -348,7 +348,7 @@ Aplikacja używa Serilog (konfiguracja w sekcji `Serilog` w `appsettings.json`).
 
 - każde żądanie HTTP (metoda, ścieżka, kod odpowiedzi, czas, `UserId` z tokenu lub `anonymous`) – `UseSerilogRequestLogging`;
 - udane logowania (Information: Id i rola użytkownika) i **nieudane próby logowania** (Warning, z podanym adresem e-mail; hasło nigdy nie jest logowane);
-- ważne działania: utworzenie, edycja i usunięcie zgłoszenia, zmiana statusu (stary i nowy status), przypisanie, zamknięcie, dodanie komentarza, wzięcie zgłoszenia przez pracownika, dodanie lub usunięcie budynku, pokoju i kategorii, rejestracja mieszkańca, zatwierdzenie i odrzucenie rejestracji – zawsze z Id użytkownika wykonującego akcję;
+- ważne działania: utworzenie, edycja i usunięcie zgłoszenia, zmiana statusu (stary i nowy status), przypisanie, dodanie komentarza, wzięcie zgłoszenia przez pracownika, dodanie lub usunięcie budynku, pokoju i kategorii, rejestracja mieszkańca, zatwierdzenie i odrzucenie rejestracji – zawsze z Id użytkownika wykonującego akcję;
 - odrzucone żądania (400, 403, 404, 409) jako Warning z kodem i komunikatem;
 - nieobsłużone wyjątki (500) jako Error z pełnym śladem stosu.
 
@@ -365,15 +365,14 @@ Bazowy adres: `http://localhost:5080`. Statusy są przekazywane jako tekst (np. 
 | GET | `/api/auth/me` | dowolny zalogowany | Dane zalogowanego użytkownika |
 | GET | `/api/tickets` | dowolny zalogowany | Lista zgłoszeń (mieszkaniec – własne, pracownik – przypisane, administrator – wszystkie); filtry: `status`, `priority`, `buildingId`, `categoryId`, `assigneeId`, `reporterId`, `search`; pracownik dodatkowo `scope=mine` (domyślnie, przypisane do niego) lub `scope=available` (New, nieprzypisane) |
 | GET | `/api/tickets/{id}` | dowolny zalogowany (własne / przypisane / admin; pracownik także nowe nieprzypisane) | Szczegóły zgłoszenia z komentarzami i historią statusów |
-| POST | `/api/tickets` | Resident, Admin | Nowe zgłoszenie (status New). Body: `title`, `description`, `categoryId`, `priority`, `reporterId`. Mieszkaniec pomija `reporterId` (zgłasza jako on sam), administrator musi podać `reporterId` mieszkańca. Pokój pochodzi z profilu mieszkańca |
-| PUT | `/api/tickets/{id}` | Resident (własne, New), Admin | Edycja tytułu, opisu, kategorii i priorytetu (administrator: nie dla Closed/Rejected) |
+| POST | `/api/tickets` | Resident | Nowe zgłoszenie (status New). Body: `title`, `description`, `categoryId`, `priority`. Zgłaszającym jest zalogowany mieszkaniec, pokój pochodzi z jego profilu |
+| PUT | `/api/tickets/{id}` | Resident (własne, New), Admin | Edycja tytułu, opisu, kategorii i priorytetu (administrator: nie dla Resolved/Rejected) |
 | DELETE | `/api/tickets/{id}` | Admin | Usunięcie zgłoszenia ze statusem New lub Rejected |
-| PATCH | `/api/tickets/{id}/status` | Staff (przypisane), Admin | Zmiana statusu na InProgress, Resolved lub Rejected (Rejected tylko administrator) zgodnie z dozwolonymi przejściami |
+| PATCH | `/api/tickets/{id}/status` | Staff (przypisane), Admin | Zmiana statusu na InProgress, Resolved lub Rejected (Rejected tylko administrator) zgodnie z dozwolonymi przejściami; Resolved wykonuje `sp_ResolveTicket` |
 | POST | `/api/tickets/{id}/assign` | Admin | Przypisanie zgłoszenia New lub przepisanie zgłoszenia Assigned (`sp_AssignTicket`); bez `staffId` wybierany jest najmniej obciążony pracownik; inny status → 409 |
 | POST | `/api/tickets/{id}/take` | Staff | Pracownik bierze nowe, nieprzypisane zgłoszenie (zostaje Assigned do niego); zgłoszenie już przypisane lub w innym stanie → 409 |
-| POST | `/api/tickets/{id}/close` | Resident (własne), Admin | Zamknięcie zgłoszenia Resolved (`sp_CloseTicket`) |
 | GET | `/api/tickets/{id}/comments` | dowolny zalogowany (własne / przypisane / admin) | Komentarze zgłoszenia |
-| POST | `/api/tickets/{id}/comments` | Resident (własne), Staff (tylko przypisane do siebie), Admin | Dodanie komentarza, body `{ "content" }`; autorem jest zalogowany użytkownik; nie do zgłoszenia Closed |
+| POST | `/api/tickets/{id}/comments` | Resident (własne), Staff (tylko przypisane do siebie), Admin | Dodanie komentarza, body `{ "content" }`; autorem jest zalogowany użytkownik; nie do zgłoszenia Resolved ani Rejected |
 | GET | `/api/buildings` | brak (anonimowo; potrzebne w formularzu rejestracji) | Budynki wraz z pokojami |
 | POST | `/api/buildings` | Admin | Dodanie budynku (unikalna nazwa) |
 | DELETE | `/api/buildings/{id}` | Admin | Usunięcie budynku razem z jego (pustymi) pokojami w jednej transakcji → 204; 404 gdy brak budynku; 409 „Nie można usunąć budynku, w którym są mieszkańcy lub zgłoszenia.” |
@@ -385,7 +384,7 @@ Bazowy adres: `http://localhost:5080`. Statusy są przekazywane jako tekst (np. 
 | GET | `/api/users/pending` | Admin | Rejestracje oczekujące na zatwierdzenie |
 | POST | `/api/users/{id}/approve` | Admin | Zatwierdzenie konta → 204 (404 gdy brak użytkownika) |
 | DELETE | `/api/users/{id}/reject` | Admin | Odrzucenie rejestracji (usunięcie niezatwierdzonego konta) → 204; konto już zatwierdzone → 409 |
-| GET | `/api/reports/summary` | Admin | Podsumowanie: statusy, budynki, kategorie (ze średnim czasem realizacji), pracownicy |
+| GET | `/api/reports/summary` | Admin | Podsumowanie: statusy, budynki (`total`, `open` = New/Assigned/InProgress, `resolved`), kategorie (ze średnim czasem realizacji), pracownicy |
 | GET | `/api/reports/tickets` | Admin | Wiersze widoku `vw_TicketReport`; filtry: `buildingId`, `categoryId`, `from`, `to` |
 | GET | `/api/reports/monthly?year=` | Admin | Raport miesięczny wybranego roku (domyślnie bieżącego): 12 miesięcy, w każdym liczba zgłoszeń utworzonych i rozwiązanych, średni czas realizacji (godziny, `null` gdy brak danych) i odsetek zgłoszeń pilnych |
 | GET | `/api/reports/matrix` | Admin | Macierz budynek × kategoria: listy budynków i kategorii oraz niepuste komórki `{ buildingId, categoryId, count }` |
@@ -398,38 +397,43 @@ Wszystkie błędy mają format `ProblemDetails` (RFC 7807, `application/problem+
 
 | Kod | Kiedy | Przykład |
 |-----|-------|----------|
-| 400 Bad Request | niepoprawne dane, błąd walidacji modelu, niepoprawny JSON, naruszenie reguły (np. administrator bez `reporterId`, przypisanie do użytkownika, który nie jest pracownikiem) | `POST /api/tickets` z tytułem „abc”: `{"title":"Niepoprawne dane","status":400,"errors":{"Title":["Tytuł musi mieć od 5 do 150 znaków."]}}` |
+| 400 Bad Request | niepoprawne dane, błąd walidacji modelu, niepoprawny JSON, naruszenie reguły (np. przypisanie do użytkownika, który nie jest pracownikiem) | `POST /api/tickets` z tytułem „abc”: `{"title":"Niepoprawne dane","status":400,"errors":{"Title":["Tytuł musi mieć od 5 do 150 znaków."]}}` |
 | 401 Unauthorized | brak, wygasły lub niepoprawny token; błędne dane logowania | `{"title":"Brak uwierzytelnienia","status":401,"detail":"Zaloguj się, aby uzyskać dostęp do tego zasobu."}`; przy logowaniu: `"detail":"Nieprawidłowy e-mail lub hasło"` |
 | 403 Forbidden | rola lub własność zgłoszenia nie pozwala na operację; logowanie na niezatwierdzone konto | mieszkaniec otwiera cudze zgłoszenie: `{"title":"Brak dostępu","status":403,"detail":"Nie masz dostępu do tego zgłoszenia."}` |
 | 404 Not Found | brak zgłoszenia, kategorii, użytkownika lub trasy | `{"title":"Nie znaleziono zasobu","status":404,"detail":"Nie znaleziono zgłoszenia o id 999."}` |
-| 409 Conflict | niedozwolone przejście statusu, duplikat nazwy, operacja niemożliwa w danym stanie | `{"title":"Konflikt","status":409,"detail":"Zmiana statusu z New na Closed jest niedozwolona."}` |
+| 409 Conflict | niedozwolone przejście statusu, duplikat nazwy, operacja niemożliwa w danym stanie | `{"title":"Konflikt","status":409,"detail":"Zmiana statusu z New na Resolved jest niedozwolona."}` |
 | 500 Internal Server Error | nieoczekiwany błąd (szczegóły tylko w logu) | `{"title":"Błąd serwera","status":500,"detail":"Wystąpił nieoczekiwany błąd."}` |
 
 Poprawne odpowiedzi to m.in. 200 (odczyt, zmiana), 201 (utworzenie: zgłoszenie, komentarz, budynek, pokój, kategoria, rejestracja) i 204 (usunięcie). Frontend wyświetla komunikat z `detail` / `errors`; przy 401 wylogowuje użytkownika („Sesja wygasła – zaloguj się ponownie”), a przy 403 pokazuje „Brak uprawnień do tej operacji”.
 
 ## 8. Testy
 
-Projekt `backend/DormTickets.Tests` zawiera 87 testów (xUnit, baza InMemory z danymi testowymi; procedury składowane, których InMemory nie obsługuje, zastępuje klasa `FakeTicketProcedures`, a zalogowanego użytkownika – `FakeCurrentUser`; `FakeTicketProcedures` odzwierciedla regułę procedury: przypisać można zgłoszenie New lub Assigned). Uruchomienie: `dotnet test` w katalogu `backend`.
+Projekt `backend/DormTickets.Tests` zawiera 92 testy (xUnit, baza InMemory z danymi testowymi; procedury składowane, których InMemory nie obsługuje, zastępuje klasa `FakeTicketProcedures`, a zalogowanego użytkownika – `FakeCurrentUser`; `FakeTicketProcedures` odzwierciedla regułę procedury: przypisać można zgłoszenie New lub Assigned, a rozwiązać tylko InProgress, przez przypisanego pracownika lub administratora). Uruchomienie: `dotnet test` w katalogu `backend`.
 
-### TicketServiceTests – logika zgłoszeń (10)
+### TicketServiceTests – logika zgłoszeń (14)
 
 | Test | Co sprawdza |
 |------|-------------|
 | `CreateAsync_WithValidData_CreatesTicketWithStatusNew` | Nowe zgłoszenie dostaje status New i zostaje zapisane |
 | `CreateAsync_WithNonExistingCategory_ThrowsNotFound` | Nieistniejąca kategoria → `NotFoundException` (404) |
-| `CreateAsync_WhenReporterIsNotResident_ThrowsBadRequest` | Administrator wskazuje jako zgłaszającego pracownika → `BadRequestException` (400) |
+| `CreateAsync_AsAdmin_ThrowsForbidden` | Administrator nie może utworzyć zgłoszenia → `ForbiddenException` (403) |
 | `CreateAsync_AsResident_UsesOwnRoomAndReporter` | Mieszkaniec zgłasza jako on sam, a pokój pochodzi z jego profilu |
 | `ChangeStatusAsync_InProgressToResolved_SetsResolvedAt` | Przejście InProgress → Resolved ustawia `ResolvedAt` |
-| `ChangeStatusAsync_NewToClosed_ThrowsConflict` | Niedozwolona zmiana statusu → `ConflictException` (409) |
+| `ChangeStatusAsync_ResolveByAssignee_SetsResolvedAt` | Przypisany pracownik rozwiązuje zgłoszenie, ustawiane jest `ResolvedAt` |
+| `ChangeStatusAsync_ResolveByOtherStaff_ThrowsForbidden` | Inny pracownik nie rozwiąże zgłoszenia → 403 |
+| `ChangeStatusAsync_ResolveWhenNotInProgress_ThrowsConflict` | Rozwiązać można tylko zgłoszenie w realizacji → 409 |
+| `UpdateAsync_ResolvedTicket_ThrowsConflict` | Rozwiązanego zgłoszenia nie można edytować → 409 |
+| `AddCommentAsync_OnResolvedTicket_ThrowsConflict` | Rozwiązanego zgłoszenia nie można komentować → 409 |
 | `GetAllAsync_FiltersByStatusAndBuilding` | Filtrowanie listy po statusie i budynku |
 | `AddCommentAsync_ToNonExistingTicket_ThrowsNotFound` | Komentarz do nieistniejącego zgłoszenia → 404 |
 | `DeleteAsync_OfInProgressTicket_ThrowsConflict` | Nie można usunąć zgłoszenia w realizacji (409) |
 | `AssignAsync_WithoutStaff_AssignsStaffMemberAndSetsStatusAssigned` | Automatyczne przypisanie ustawia pracownika, status Assigned i `AssignedAt` |
 
-### AuthorizationTests – logowanie i role (7)
+### AuthorizationTests – logowanie i role (8)
 
 | Test | Co sprawdza |
 |------|-------------|
+| `CreateEndpoint_IsAllowedForResidentsOnly` | `POST /api/tickets` ma atrybut `[Authorize(Roles = "Resident")]` |
 | `GetByIdAsync_ResidentReadingAnotherResidentsTicket_ThrowsForbidden` | Mieszkaniec nie otworzy cudzego zgłoszenia → 403 |
 | `GetAllAsync_Resident_SeesOnlyOwnTickets` | Lista mieszkańca zawiera tylko jego zgłoszenia |
 | `ChangeStatusAsync_StaffNotAssignedToTicket_ThrowsForbidden` | Pracownik nie zmieni statusu zgłoszenia przypisanego komuś innemu → 403 |
@@ -542,7 +546,7 @@ Dane są dodawane migracją `InitialCreate` (`HasData`); hasła kont demo (`Hasl
 | Mieszkaniec | Natalia Dąbrowska | natalia.dabrowska@uken-akademik.pl | Bratniak 12 |
 | Mieszkaniec | Tomasz Szymański | tomasz.szymanski@uken-akademik.pl | Bratniak 301 |
 
-**Zgłoszenia (10):** po 2 w statusie New (kran, ogrzewanie), 2 Assigned (gniazdko – Piotr Nowak, krzesło – Marek Wiśniewski), 2 InProgress (internet – Ewa Zielińska, odpływ prysznica – Piotr Nowak), 2 Resolved (żarówka, kuchnia), 1 Closed (szafa) oraz 1 Rejected (telewizor); do tego 8 komentarzy. Dzięki temu każdy krok procesu można pokazać na gotowych danych, np. po zalogowaniu jako Anna Kowalska przypisać zgłoszenie „Cieknący kran w łazience”, jako Piotr Nowak rozpocząć realizację zgłoszenia „Przepalone gniazdko przy biurku”, a jako Jakub Lewandowski zamknąć rozwiązane zgłoszenie „Zabrudzona kuchnia na piętrze”.
+**Zgłoszenia (10):** po 2 w statusie New (kran, ogrzewanie), 2 Assigned (gniazdko – Piotr Nowak, krzesło – Marek Wiśniewski), 2 InProgress (internet – Ewa Zielińska, odpływ prysznica – Piotr Nowak), 3 Resolved (żarówka, kuchnia, szafa) oraz 1 Rejected (telewizor); do tego 8 komentarzy. Dzięki temu każdy krok procesu można pokazać na gotowych danych, np. po zalogowaniu jako Anna Kowalska przypisać zgłoszenie „Cieknący kran w łazience”, jako Piotr Nowak rozpocząć realizację zgłoszenia „Przepalone gniazdko przy biurku”, a następnie oznaczyć jako rozwiązane jego zgłoszenie dotyczące odpływu prysznica.
 
 ## 10. Zrzuty ekranu
 
@@ -562,9 +566,9 @@ Raport:
 
 ![Raport](docs/screenshots/raport.png)
 
-Słowniki:
+Budynki i kategorie:
 
-![Słowniki](docs/screenshots/slowniki.png)
+![Budynki i kategorie](docs/screenshots/budynki-i-kategorie.png)
 
 Swagger:
 
@@ -586,19 +590,19 @@ Swagger:
 
 - [x] Co najmniej 4 tabele i 2 relacje – 7 tabel, 9 relacji
 - [x] Pełny CRUD dla `Tickets` – `GET`, `POST`, `PUT`, `DELETE`
-- [x] Co najmniej 5 endpointów – 29 (sekcja 7)
+- [x] Co najmniej 5 endpointów – 28 (sekcja 7)
 - [x] Filtrowanie i zmiana statusu – `GET /api/tickets` z filtrami, `PATCH /api/tickets/{id}/status`
-- [x] Co najmniej 2 testy – 87 testów (`DormTickets.Tests`)
+- [x] Co najmniej 2 testy – 92 testy (`DormTickets.Tests`)
 
 ### Ocena 4.0
 
-- [x] 2 procedury składowane – `sp_AssignTicket`, `sp_CloseTicket`
+- [x] 2 procedury składowane – `sp_AssignTicket`, `sp_ResolveTicket`
 - [x] Funkcja – `fn_AvgResolutionHours`
 - [x] Trigger – `trg_Tickets_StatusHistory`
 - [x] Widok – `vw_TicketReport`
-- [x] Pełny proces zgłoszenia – statusy New → Assigned → InProgress → Resolved → Closed oraz Rejected
+- [x] Pełny proces zgłoszenia – statusy New → Assigned → InProgress → Resolved oraz Rejected
 - [x] Raport z kilku tabel – `GET /api/reports/summary` i `/api/reports/tickets`, strona „Raport”
-- [x] Co najmniej 5 testów jednostkowych – 87 testów
+- [x] Co najmniej 5 testów jednostkowych – 92 testy
 
 ### Ocena 4.5
 
@@ -606,6 +610,6 @@ Swagger:
 - [x] Co najmniej 2 role z realnymi różnicami w uprawnieniach – Resident / Staff / Admin; `[Authorize(Roles = ...)]` na kontrolerach oraz reguły własności w `TicketService` (autor i pracownik brani z tokenu, nie z body); naruszenie → 403 (tabela w sekcji 1)
 - [x] Rozbudowana walidacja i spójna obsługa błędów – DataAnnotations z polskimi komunikatami, walidacja w serwisach (istnienie kategorii i użytkowników, unikalność nazw, reguły statusów), `GlobalExceptionHandler` + `ApiValidation` + `ProblemResponse`: jednolity `ProblemDetails` dla 400/401/403/404/409/500 (sekcja 7.2)
 - [x] Logowanie błędów i ważnych działań – Serilog: konsola + pliki `logs/dormtickets-*.log`, żądania HTTP, nieudane logowania, działania na zgłoszeniach z Id użytkownika, błędy w handlerze (sekcja „Logi”)
-- [x] Cały proces dostępny z interfejsu – rejestracja i zatwierdzanie kont, logowanie, tworzenie, przypisanie (przez administratora lub wzięcie przez pracownika), przepisanie, realizacja, rozwiązanie, zamknięcie, odrzucenie, edycja, usunięcie i komentarze w React, z przyciskami dopasowanymi do roli (strony `TicketListPage`, `TicketFormPage`, `TicketDetailsPage`, `RegisterPage`, `UsersPage`, `DictionariesPage`)
-- [x] Co najmniej 6 testów, w tym przypadki błędne i graniczne – 87 testów (sekcja 8): granice tytułu 4/5/150/151, cudze zgłoszenie (403), pracownik nieprzypisany do zgłoszenia, złe hasło i nieznany e-mail, duplikaty nazw, puste teksty, nieprawidłowy priorytet, słabe hasło przy rejestracji, logowanie przed zatwierdzeniem, usuwanie budynku z mieszkańcami, wzięcie już przypisanego zgłoszenia oraz testy tłumaczenia zapytań na SQL Server
+- [x] Cały proces dostępny z interfejsu – rejestracja i zatwierdzanie kont, logowanie, tworzenie, przypisanie (przez administratora lub wzięcie przez pracownika), przepisanie, realizacja, rozwiązanie, odrzucenie, edycja, usunięcie i komentarze w React, z przyciskami dopasowanymi do roli (strony `TicketListPage`, `TicketFormPage`, `TicketDetailsPage`, `RegisterPage`, `UsersPage`, `FacilitiesPage`)
+- [x] Co najmniej 6 testów, w tym przypadki błędne i graniczne – 92 testy (sekcja 8): granice tytułu 4/5/150/151, cudze zgłoszenie (403), pracownik nieprzypisany do zgłoszenia, złe hasło i nieznany e-mail, duplikaty nazw, puste teksty, nieprawidłowy priorytet, słabe hasło przy rejestracji, logowanie przed zatwierdzeniem, usuwanie budynku z mieszkańcami, wzięcie już przypisanego zgłoszenia oraz testy tłumaczenia zapytań na SQL Server
 - [x] Bardziej złożony raport z agregacją – `GET /api/reports/monthly` (zgłoszone, rozwiązane, średni czas, % pilnych w podziale na miesiące) i `GET /api/reports/matrix` (budynek × kategoria); strona „Raport” z tabelą i wykresem słupkowym oraz macierzą z sumami
