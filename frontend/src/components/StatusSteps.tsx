@@ -2,7 +2,7 @@ import type { StatusHistoryEntry, TicketStatus } from '../api/types'
 import { formatShortDate, labelFor, statusLabels } from '../labels'
 import { Icon } from './Icon'
 
-const STANDARD_ORDER: TicketStatus[] = ['New', 'Assigned', 'InProgress', 'Resolved', 'Closed']
+const STANDARD_ORDER: TicketStatus[] = ['New', 'Assigned', 'InProgress', 'Resolved']
 
 type StepState = 'done' | 'current' | 'rejected' | 'upcoming'
 

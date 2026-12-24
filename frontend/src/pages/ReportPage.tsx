@@ -242,7 +242,7 @@ export function ReportPage() {
                         <th>Budynek</th>
                         <th>Razem</th>
                         <th className="num">Otwarte</th>
-                        <th className="num">Zamknięte</th>
+                        <th className="num">Rozwiązane</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -253,7 +253,7 @@ export function ReportPage() {
                             <Bar value={b.total} max={maxBuilding} />
                           </td>
                           <td className="num">{b.open}</td>
-                          <td className="num">{b.closed}</td>
+                          <td className="num">{b.resolved}</td>
                         </tr>
                       ))}
                     </tbody>

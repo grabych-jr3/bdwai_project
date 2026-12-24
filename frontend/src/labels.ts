@@ -11,7 +11,6 @@ export const statusLabels: Record<TicketStatus, string> = {
   Assigned: 'Przypisane',
   InProgress: 'W realizacji',
   Resolved: 'Rozwiązane',
-  Closed: 'Zamknięte',
   Rejected: 'Odrzucone',
 }
 

@@ -1,5 +1,5 @@
 export type UserRole = 'Resident' | 'Staff' | 'Admin'
-export type TicketStatus = 'New' | 'Assigned' | 'InProgress' | 'Resolved' | 'Closed' | 'Rejected'
+export type TicketStatus = 'New' | 'Assigned' | 'InProgress' | 'Resolved' | 'Rejected'
 export type TicketPriority = 'Low' | 'Medium' | 'Urgent'
 
 export interface User {
@@ -119,7 +119,6 @@ export interface TicketDetails {
   createdAt: string
   assignedAt: string | null
   resolvedAt: string | null
-  closedAt: string | null
   comments: Comment[]
   statusHistory: StatusHistoryEntry[]
 }
@@ -161,7 +160,7 @@ export interface BuildingReport {
   buildingName: string
   total: number
   open: number
-  closed: number
+  resolved: number
 }
 
 export interface CategoryReport {
@@ -191,7 +190,6 @@ export interface TicketReportRow {
   priority: string
   createdAt: string
   resolvedAt: string | null
-  closedAt: string | null
   buildingId: number
   buildingName: string
   roomNumber: string

@@ -5,7 +5,6 @@ import {
   addComment,
   assignTicket,
   changeTicketStatus,
-  closeTicket,
   deleteTicket,
   errorMessage,
   getTicket,
@@ -63,13 +62,6 @@ function TicketActions({ ticket, user, staff, busy, run, onDelete }: ActionsProp
       </button>,
     )
   }
-  if (isAdmin && status === 'Resolved') {
-    buttons.push(
-      <button key="close" className="btn" disabled={busy} onClick={() => run(() => closeTicket(id), 'Zgłoszenie zamknięto.')}>
-        Zamknij
-      </button>,
-    )
-  }
   if (canWork && status === 'Assigned') {
     buttons.push(
       <button key="start" className="btn" disabled={busy} onClick={() => setStatus('InProgress')}>
@@ -84,15 +76,8 @@ function TicketActions({ ticket, user, staff, busy, run, onDelete }: ActionsProp
       </button>,
     )
   }
-  if (isReporter && status === 'Resolved') {
-    buttons.push(
-      <button key="confirm" className="btn" disabled={busy} onClick={() => run(() => closeTicket(id), 'Zgłoszenie zamknięto.')}>
-        Potwierdź i zamknij
-      </button>,
-    )
-  }
   const canEdit =
-    (isAdmin && status !== 'Closed' && status !== 'Rejected') || (isReporter && status === 'New')
+    (isAdmin && status !== 'Resolved' && status !== 'Rejected') || (isReporter && status === 'New')
   if (canEdit) {
     buttons.push(
       <Link key="edit" className="btn btn-secondary" to={`/tickets/${id}/edit`}>
@@ -231,6 +216,8 @@ export function TicketDetailsPage() {
   }
 
   const t = ticket.data
+  // Resolved and rejected tickets take no new comments.
+  const isFinished = t.status === 'Resolved' || t.status === 'Rejected'
   // Staff may comment only on tickets assigned to them.
   const canComment = user.role !== 'Staff' || t.assigneeId === user.id
   return (
@@ -281,10 +268,10 @@ export function TicketDetailsPage() {
                 </div>
               </div>
             ))}
-            {t.status !== 'Closed' && !canComment && (
+            {!isFinished && !canComment && (
               <p className="muted">Aby komentować to zgłoszenie, najpierw je weź.</p>
             )}
-            {t.status !== 'Closed' && canComment && (
+            {!isFinished && canComment && (
               <form className="form comment-form" onSubmit={handleComment}>
                 <label className="field">
                   Nowy komentarz
@@ -338,10 +325,6 @@ export function TicketDetailsPage() {
               <div>
                 <dt>Rozwiązano</dt>
                 <dd>{formatDate(t.resolvedAt)}</dd>
-              </div>
-              <div>
-                <dt>Zamknięto</dt>
-                <dd>{formatDate(t.closedAt)}</dd>
               </div>
             </dl>
           </div>

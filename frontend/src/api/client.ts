@@ -221,7 +221,6 @@ export const changeTicketStatus = (id: number, status: TicketStatus) =>
 export const assignTicket = (id: number, staffId: number | null) =>
   request<TicketDetails>('POST', `/tickets/${id}/assign`, { staffId })
 export const takeTicket = (id: number) => request<TicketDetails>('POST', `/tickets/${id}/take`)
-export const closeTicket = (id: number) => request<TicketDetails>('POST', `/tickets/${id}/close`)
 export const getComments = (id: number) => request<Comment[]>('GET', `/tickets/${id}/comments`)
 export const addComment = (id: number, dto: CommentCreate) =>
   request<Comment>('POST', `/tickets/${id}/comments`, dto)
