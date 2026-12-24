@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { getBuildings, getCategories, getTickets } from '../api/client'
 import type { TicketFilter, TicketPriority, TicketStatus } from '../api/types'
 import { PriorityBadge, StatusBadge } from '../components/Badges'
 import { Empty, ErrorBanner, Loading } from '../components/Feedback'
+import { Icon } from '../components/Icon'
 import { useAuth } from '../context/auth'
 import { useDebounced } from '../hooks/useDebounced'
 import { useLoad } from '../hooks/useLoad'
@@ -53,14 +54,17 @@ export function TicketListPage({ scope }: { scope?: 'available' }) {
         )}
       </div>
 
-      <div className="filters">
-        <input
-          type="search"
-          placeholder="Szukaj w tytule i opisie…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          aria-label="Szukaj"
-        />
+      <div className="card filters">
+        <div className="search">
+          <Icon name="search" />
+          <input
+            type="search"
+            placeholder="Szukaj w tytule i opisie…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Szukaj"
+          />
+        </div>
         <select value={status} onChange={(e) => setStatus(e.target.value as TicketStatus | '')} aria-label="Status">
           <option value="">Wszystkie statusy</option>
           {statusOptions.map((s) => (
@@ -111,54 +115,27 @@ export function TicketListPage({ scope }: { scope?: 'available' }) {
       {tickets.loading && !tickets.data && <Loading />}
       {tickets.data && tickets.data.length === 0 && <Empty text={scope === 'available' ? 'Brak zgłoszeń do wzięcia' : 'Brak zgłoszeń'} />}
       {tickets.data && tickets.data.length > 0 && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Tytuł</th>
-                <th>Status</th>
-                <th>Priorytet</th>
-                <th>Kategoria</th>
-                <th>Budynek / pokój</th>
-                <th>Zgłaszający</th>
-                <th>Przypisany</th>
-                <th>Utworzono</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tickets.data.map((t) => (
-                <tr
-                  key={t.id}
-                  className="clickable"
-                  tabIndex={0}
-                  onClick={() => navigate(`/tickets/${t.id}`)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      navigate(`/tickets/${t.id}`)
-                    }
-                  }}
-                >
-                  <td>
-                    <strong>{t.title}</strong>
-                  </td>
-                  <td>
-                    <StatusBadge status={t.status} />
-                  </td>
-                  <td>
-                    <PriorityBadge priority={t.priority} />
-                  </td>
-                  <td>{t.categoryName}</td>
-                  <td>
-                    {t.buildingName}, {t.roomNumber}
-                  </td>
-                  <td>{t.reporterName}</td>
-                  <td>{t.assigneeName ?? '—'}</td>
-                  <td>{formatDate(t.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="ticket-grid">
+          {tickets.data.map((t) => (
+            <li key={t.id}>
+              <Link className="ticket-card" to={`/tickets/${t.id}`}>
+                <span className="ticket-card-top">
+                  <PriorityBadge priority={t.priority} />
+                  <span className="muted">{t.categoryName}</span>
+                </span>
+                <span className="ticket-card-title">{t.title}</span>
+                <span className="ticket-card-meta muted">
+                  {t.buildingName} · pokój {t.roomNumber}
+                </span>
+                <span className="ticket-card-bottom">
+                  <StatusBadge status={t.status} />
+                  <span className="muted">{formatDate(t.createdAt)}</span>
+                  <span className="ticket-card-assignee muted">{t.assigneeName ?? 'Nieprzypisane'}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   )

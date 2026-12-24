@@ -29,17 +29,31 @@ export function labelFor(labels: Record<string, string>, value: string): string 
   return labels[value] ?? value
 }
 
+function parseDate(value: string): Date {
+  // The API returns UTC timestamps without a time zone suffix.
+  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/.test(value)
+  return new Date(hasZone ? value : `${value}Z`)
+}
+
 export function formatDate(value: string | null): string {
   if (!value) {
     return '—'
   }
-  // The API returns UTC timestamps without a time zone suffix.
-  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/.test(value)
-  const date = new Date(hasZone ? value : `${value}Z`)
+  const date = parseDate(value)
   if (Number.isNaN(date.getTime())) {
     return value
   }
   return date.toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' })
+}
+
+/** Day, month and time only (dd.MM HH:mm). */
+export function formatShortDate(value: string): string {
+  const date = parseDate(value)
+  if (Number.isNaN(date.getTime())) {
+    return value
+  }
+  const pad = (part: number) => String(part).padStart(2, '0')
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 export function formatHours(value: number | null): string {

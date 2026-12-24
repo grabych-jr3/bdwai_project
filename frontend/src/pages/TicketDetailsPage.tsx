@@ -14,11 +14,13 @@ import {
 } from '../api/client'
 import type { TicketDetails, TicketStatus, User } from '../api/types'
 import { PriorityBadge, StatusBadge } from '../components/Badges'
+import { Avatar } from '../components/Avatar'
 import { ErrorBanner, Loading, SuccessBanner } from '../components/Feedback'
+import { Icon } from '../components/Icon'
+import { StatusSteps } from '../components/StatusSteps'
 import { useAuth } from '../context/auth'
 import { useLoad } from '../hooks/useLoad'
 import { formatDate, labelFor, roleLabels, statusLabels } from '../labels'
-
 
 interface ActionsProps {
   ticket: TicketDetails
@@ -56,7 +58,7 @@ function TicketActions({ ticket, user, staff, busy, run, onDelete }: ActionsProp
   }
   if (isAdmin && (status === 'New' || status === 'Assigned')) {
     buttons.push(
-      <button key="reject" className="btn btn-secondary" disabled={busy} onClick={() => setStatus('Rejected')}>
+      <button key="reject" className="btn btn-danger" disabled={busy} onClick={() => setStatus('Rejected')}>
         Odrzuć
       </button>,
     )
@@ -115,7 +117,7 @@ function TicketActions({ ticket, user, staff, busy, run, onDelete }: ActionsProp
   return (
     <div className="card">
       <h2>Akcje</h2>
-      <div className="actions">
+      <div className="actions actions-stack">
         {buttons}
         {showAssignTo && (
           <>
@@ -229,17 +231,15 @@ export function TicketDetailsPage() {
   }
 
   const t = ticket.data
-  const sortedHistory = t.statusHistory
-    .map((h, index) => ({ h, index }))
-    .sort((a, b) => new Date(b.h.changedAt).getTime() - new Date(a.h.changedAt).getTime() || b.index - a.index)
   // Staff may comment only on tickets assigned to them.
   const canComment = user.role !== 'Staff' || t.assigneeId === user.id
   return (
     <>
-      <p>
-        <Link to="/tickets">← Wróć do listy</Link>
-      </p>
-      <div className="page-head">
+      <Link className="back-link" to="/tickets">
+        <Icon name="arrowLeft" size={16} />
+        Wróć do listy
+      </Link>
+      <div className="ticket-head">
         <h1>
           #{t.id} {t.title}
         </h1>
@@ -253,113 +253,108 @@ export function TicketDetailsPage() {
       {message?.type === 'error' && <ErrorBanner message={message.text} />}
       {ticket.error && <ErrorBanner message={ticket.error} />}
 
-      <TicketActions
-        ticket={t}
-        user={user}
-        staff={staff.data ?? []}
-        busy={busy}
-        run={run}
-        onDelete={() => void handleDelete()}
-      />
-
       <div className="card">
-        <p className="description">{t.description}</p>
-        <dl className="meta">
-          <div>
-            <dt>Kategoria</dt>
-            <dd>{t.categoryName}</dd>
-          </div>
-          <div>
-            <dt>Budynek / pokój</dt>
-            <dd>
-              {t.buildingName}, {t.roomNumber}
-            </dd>
-          </div>
-          <div>
-            <dt>Zgłaszający</dt>
-            <dd>{t.reporterName}</dd>
-          </div>
-          <div>
-            <dt>Przypisany</dt>
-            <dd>{t.assigneeName ?? '—'}</dd>
-          </div>
-          <div>
-            <dt>Utworzono</dt>
-            <dd>{formatDate(t.createdAt)}</dd>
-          </div>
-          <div>
-            <dt>Przypisano</dt>
-            <dd>{formatDate(t.assignedAt)}</dd>
-          </div>
-          <div>
-            <dt>Rozwiązano</dt>
-            <dd>{formatDate(t.resolvedAt)}</dd>
-          </div>
-          <div>
-            <dt>Zamknięto</dt>
-            <dd>{formatDate(t.closedAt)}</dd>
-          </div>
-        </dl>
+        <h2>Postęp zgłoszenia</h2>
+        <StatusSteps history={t.statusHistory} status={t.status} createdAt={t.createdAt} />
       </div>
 
-      <div className="grid-2">
-        <div className="card">
-          <h2>Historia statusów</h2>
-          {t.statusHistory.length === 0 ? (
-            <p className="muted">Brak historii.</p>
-          ) : (
-            <ul className="timeline">
-              {sortedHistory.map(({ h, index }) => (
-                <li key={index}>
-                  <div>
-                    {h.oldStatus ? (
-                      <>
-                        <StatusBadge status={h.oldStatus} /> → <StatusBadge status={h.newStatus} />
-                      </>
-                    ) : (
-                      <StatusBadge status={h.newStatus} />
-                    )}
+      <div className="ticket-layout">
+        <div className="ticket-main">
+          <div className="card">
+            <h2>Opis</h2>
+            <p className="description">{t.description}</p>
+          </div>
+
+          <div className="card">
+            <h2>Komentarze ({t.comments.length})</h2>
+            {t.comments.length === 0 && <p className="muted">Brak komentarzy.</p>}
+            {t.comments.map((c) => (
+              <div key={c.id} className="comment">
+                <Avatar name={c.authorName} />
+                <div className="comment-bubble">
+                  <div className="comment-head">
+                    <strong>{c.authorName}</strong>
+                    <span className="badge">{labelFor(roleLabels, c.authorRole)}</span>
+                    <span className="muted">{formatDate(c.createdAt)}</span>
                   </div>
-                  <div className="muted">{formatDate(h.changedAt)}</div>
-                </li>
-              ))}
-            </ul>
-          )}
+                  <p>{c.content}</p>
+                </div>
+              </div>
+            ))}
+            {t.status !== 'Closed' && !canComment && (
+              <p className="muted">Aby komentować to zgłoszenie, najpierw je weź.</p>
+            )}
+            {t.status !== 'Closed' && canComment && (
+              <form className="form comment-form" onSubmit={handleComment}>
+                <label className="field">
+                  Nowy komentarz
+                  <textarea
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    maxLength={1000}
+                    style={{ minHeight: '4.5rem' }}
+                  />
+                </label>
+                <div>
+                  <button className="btn" type="submit" disabled={busy || comment.trim().length === 0}>
+                    Dodaj komentarz
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
 
-        <div className="card">
-          <h2>Komentarze ({t.comments.length})</h2>
-          {t.comments.length === 0 && <p className="muted">Brak komentarzy.</p>}
-          {t.comments.map((c) => (
-            <div key={c.id} className="comment">
-              <div className="comment-head">
-                <strong>{c.authorName}</strong> ({labelFor(roleLabels, c.authorRole)}) · {formatDate(c.createdAt)}
-              </div>
-              <p>{c.content}</p>
-            </div>
-          ))}
-          {t.status !== 'Closed' && !canComment && (
-            <p className="muted">Aby komentować to zgłoszenie, najpierw je weź.</p>
-          )}
-          {t.status !== 'Closed' && canComment && (
-            <form className="form" onSubmit={handleComment}>
-              <label className="field">
-                Nowy komentarz
-                <textarea
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  maxLength={1000}
-                  style={{ minHeight: '4.5rem' }}
-                />
-              </label>
+        <aside>
+          <div className="card">
+            <h2>Szczegóły</h2>
+            <dl className="meta">
               <div>
-                <button className="btn" type="submit" disabled={busy || comment.trim().length === 0}>
-                  Dodaj komentarz
-                </button>
+                <dt>Kategoria</dt>
+                <dd>{t.categoryName}</dd>
               </div>
-            </form>
-          )}
-        </div>
+              <div>
+                <dt>Budynek / pokój</dt>
+                <dd>
+                  {t.buildingName}, {t.roomNumber}
+                </dd>
+              </div>
+              <div>
+                <dt>Zgłaszający</dt>
+                <dd>{t.reporterName}</dd>
+              </div>
+              <div>
+                <dt>Przypisany</dt>
+                <dd>{t.assigneeName ?? '—'}</dd>
+              </div>
+              <div>
+                <dt>Utworzono</dt>
+                <dd>{formatDate(t.createdAt)}</dd>
+              </div>
+              <div>
+                <dt>Przypisano</dt>
+                <dd>{formatDate(t.assignedAt)}</dd>
+              </div>
+              <div>
+                <dt>Rozwiązano</dt>
+                <dd>{formatDate(t.resolvedAt)}</dd>
+              </div>
+              <div>
+                <dt>Zamknięto</dt>
+                <dd>{formatDate(t.closedAt)}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <TicketActions
+            ticket={t}
+            user={user}
+            staff={staff.data ?? []}
+            busy={busy}
+            run={run}
+            onDelete={() => void handleDelete()}
+          />
+        </aside>
       </div>
     </>
   )

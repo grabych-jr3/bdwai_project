@@ -551,3 +551,266 @@ th.num {
     padding-inline: 16px;
   }
 }
+
+/* Centered form pages */
+.form-page {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* Ticket list */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem;
+}
+
+.filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.search {
+  position: relative;
+  flex: 1;
+  min-width: min(220px, 100%);
+}
+
+.search .icon {
+  position: absolute;
+  left: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  padding-left: 2.3rem;
+}
+
+.ticket-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ticket-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+  padding: 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.ticket-card:hover {
+  border-color: var(--accent);
+}
+
+.ticket-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.ticket-card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.ticket-card-meta {
+  font-size: 0.88rem;
+}
+
+.ticket-card-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin-top: auto;
+  padding-top: 0.3rem;
+  font-size: 0.82rem;
+}
+
+.ticket-card-assignee {
+  margin-left: auto;
+}
+
+/* Ticket details */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  text-decoration: none;
+}
+
+.ticket-head {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.ticket-head h1 {
+  margin: 0;
+}
+
+.ticket-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 0 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 880px) {
+  .ticket-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.meta {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+}
+
+.meta dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.meta dd {
+  margin: 0;
+}
+
+.actions-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin-bottom: 0.9rem;
+}
+
+.comment-bubble {
+  flex: 1;
+  min-width: 0;
+  padding: 0.7rem 0.9rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.comment p {
+  margin: 0.35rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comment-form {
+  margin-top: 1.1rem;
+}
+
+/* Status steps */
+.status-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.status-steps li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 46px;
+  padding: 0.3rem 0.95rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.step-text {
+  display: grid;
+  justify-items: center;
+}
+
+.step-date {
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.step-done {
+  background: var(--accent-strong);
+  color: var(--surface);
+}
+
+.step-current {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-darkest);
+  font-weight: 700;
+}
+
+.step-rejected {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.step-upcoming {
+  background: var(--chip);
+  color: var(--text-secondary);
+}

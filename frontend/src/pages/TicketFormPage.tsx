@@ -131,7 +131,7 @@ export function TicketFormPage() {
   }
 
   return (
-    <>
+    <div className="form-page">
       <h1>{isEdit ? `Edycja zgłoszenia #${ticketId}` : 'Nowe zgłoszenie'}</h1>
       {loadError && <ErrorBanner message={loadError} />}
       {serverError && <ErrorBanner message={serverError} />}
@@ -210,6 +210,6 @@ export function TicketFormPage() {
           </Link>
         </div>
       </form>
-    </>
+    </div>
   )
 }
