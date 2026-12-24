@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Icon } from './Icon'
 
 export interface ActionMenuItem {
   label: string
@@ -56,11 +57,7 @@ export function ActionMenu({ items, disabled }: { items: ActionMenuItem[]; disab
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="5" cy="12" r="2" />
-          <circle cx="12" cy="12" r="2" />
-          <circle cx="19" cy="12" r="2" />
-        </svg>
+        <Icon name="dots" />
       </button>
       {open && (
         <div className="action-menu-list" id={menuId} role="menu">

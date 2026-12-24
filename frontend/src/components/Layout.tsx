@@ -2,6 +2,8 @@ import { NavLink, Outlet } from 'react-router-dom'
 import type { UserRole } from '../api/types'
 import { useAuth } from '../context/auth'
 import { roleLabels } from '../labels'
+import { Avatar } from './Avatar'
+import { Brand } from './Brand'
 
 interface NavItem {
   to: string
@@ -40,7 +42,7 @@ export function Layout() {
     <div className="app">
       <header className="topbar">
         <div className="topbar-inner">
-          <span className="brand">Zgłoszenia akademika</span>
+          <Brand />
           <nav className="nav" aria-label="Menu główne">
             {nav.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end}>
@@ -50,10 +52,12 @@ export function Layout() {
           </nav>
           {user && (
             <div className="user-info">
-              <span>
-                <strong>{user.fullName}</strong> ({roleLabels[user.role]})
+              <Avatar name={user.fullName} />
+              <span className="user-name">
+                <strong>{user.fullName}</strong>
+                <span>{roleLabels[user.role]}</span>
               </span>
-              <button className="btn btn-secondary" onClick={logout}>
+              <button className="btn btn-ghost" onClick={logout}>
                 Wyloguj
               </button>
             </div>
