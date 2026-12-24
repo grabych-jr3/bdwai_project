@@ -25,7 +25,6 @@ public class TicketConfiguration : IEntityTypeConfiguration<Ticket>
         builder.Property(t => t.CreatedAt).HasColumnType("datetime2").HasDefaultValueSql("SYSUTCDATETIME()");
         builder.Property(t => t.AssignedAt).HasColumnType("datetime2");
         builder.Property(t => t.ResolvedAt).HasColumnType("datetime2");
-        builder.Property(t => t.ClosedAt).HasColumnType("datetime2");
 
         builder.HasIndex(t => t.Status);
         builder.HasIndex(t => new { t.AssigneeId, t.Status });

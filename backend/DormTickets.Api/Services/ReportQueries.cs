@@ -13,8 +13,7 @@ namespace DormTickets.Api.Services;
 public static class ReportQueries
 {
     // Status values are stored as strings in vw_TicketReport.
-    private const string Closed = "Closed";
-    private const string Rejected = "Rejected";
+    private const string New = "New";
     private const string Assigned = "Assigned";
     private const string InProgress = "InProgress";
     private const string Resolved = "Resolved";
@@ -32,8 +31,8 @@ public static class ReportQueries
             .Select(g => new BuildingReportDto(
                 g.Key,
                 g.Count(),
-                g.Count(r => r.Status != Closed && r.Status != Rejected),
-                g.Count(r => r.Status == Closed)));
+                g.Count(r => r.Status == New || r.Status == Assigned || r.Status == InProgress),
+                g.Count(r => r.Status == Resolved)));
 
     public static IQueryable<CategoryReportDto> ByCategory(AppDbContext db) =>
         db.Categories
@@ -52,7 +51,7 @@ public static class ReportQueries
             .Select(g => new StaffReportDto(
                 g.Key,
                 g.Count(r => r.Status == Assigned || r.Status == InProgress),
-                g.Count(r => r.Status == Resolved || r.Status == Closed)));
+                g.Count(r => r.Status == Resolved)));
 
     public static IQueryable<TicketReportRowDto> Rows(
         IQueryable<TicketReportRow> rows, int? buildingId, int? categoryId, DateTime? from, DateTime? to)
@@ -69,7 +68,7 @@ public static class ReportQueries
         return rows
             .OrderByDescending(r => r.CreatedAt)
             .Select(r => new TicketReportRowDto(
-                r.TicketId, r.Title, r.Status, r.Priority, r.CreatedAt, r.ResolvedAt, r.ClosedAt,
+                r.TicketId, r.Title, r.Status, r.Priority, r.CreatedAt, r.ResolvedAt,
                 r.BuildingId, r.BuildingName, r.RoomNumber, r.CategoryId, r.CategoryName,
                 r.ReporterName, r.AssigneeId, r.AssigneeName, r.ResolutionHours));
     }

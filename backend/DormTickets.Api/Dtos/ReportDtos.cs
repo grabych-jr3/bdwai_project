@@ -2,7 +2,7 @@ namespace DormTickets.Api.Dtos;
 
 public record StatusCountDto(string Status, int Count);
 
-public record BuildingReportDto(string BuildingName, int Total, int Open, int Closed);
+public record BuildingReportDto(string BuildingName, int Total, int Open, int Resolved);
 
 public record CategoryReportDto(string CategoryName, int Total, decimal? AvgResolutionHours);
 
@@ -22,7 +22,6 @@ public record TicketReportRowDto(
     string Priority,
     DateTime CreatedAt,
     DateTime? ResolvedAt,
-    DateTime? ClosedAt,
     int BuildingId,
     string BuildingName,
     string RoomNumber,

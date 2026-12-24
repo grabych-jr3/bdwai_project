@@ -21,6 +21,5 @@ public record TicketDetailsDto(
     DateTime CreatedAt,
     DateTime? AssignedAt,
     DateTime? ResolvedAt,
-    DateTime? ClosedAt,
     List<CommentDto> Comments,
     List<StatusHistoryDto> StatusHistory);

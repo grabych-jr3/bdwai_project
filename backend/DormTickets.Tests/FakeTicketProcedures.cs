@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DormTickets.Tests;
 
-/// <summary>Mimics sp_AssignTicket and sp_CloseTicket on the context (stored procedures cannot run in InMemory).</summary>
+/// <summary>Mimics sp_AssignTicket and sp_ResolveTicket on the context (stored procedures cannot run in InMemory).</summary>
 internal class FakeTicketProcedures : ITicketProcedures
 {
     private readonly AppDbContext _db;
@@ -46,15 +46,19 @@ internal class FakeTicketProcedures : ITicketProcedures
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task CloseAsync(int ticketId, CancellationToken cancellationToken = default)
+    public async Task ResolveAsync(int ticketId, int userId, CancellationToken cancellationToken = default)
     {
         var ticket = await _db.Tickets.FirstOrDefaultAsync(t => t.Id == ticketId, cancellationToken)
             ?? throw new NotFoundException("Ticket not found.");
-        if (ticket.Status != TicketStatus.Resolved)
-            throw new ConflictException("Ticket can be closed only when its status is Resolved.");
+        if (ticket.Status != TicketStatus.InProgress)
+            throw new ConflictException("Ticket can be resolved only when its status is InProgress.");
 
-        ticket.Status = TicketStatus.Closed;
-        ticket.ClosedAt = DateTime.UtcNow;
+        var isAdmin = await _db.Users.AnyAsync(u => u.Id == userId && u.Role == UserRole.Admin, cancellationToken);
+        if (ticket.AssigneeId != userId && !isAdmin)
+            throw new ForbiddenException("Only the assignee or an administrator can resolve the ticket.");
+
+        ticket.Status = TicketStatus.Resolved;
+        ticket.ResolvedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
     }
 }

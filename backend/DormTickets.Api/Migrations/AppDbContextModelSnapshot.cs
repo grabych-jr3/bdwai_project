@@ -206,9 +206,6 @@ namespace DormTickets.Api.Migrations
                     b.Property<int>("CategoryId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime?>("ClosedAt")
-                        .HasColumnType("datetime2");
-
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -381,14 +378,13 @@ namespace DormTickets.Api.Migrations
                             AssignedAt = new DateTime(2026, 12, 3, 14, 0, 0, 0, DateTimeKind.Unspecified),
                             AssigneeId = 3,
                             CategoryId = 4,
-                            ClosedAt = new DateTime(2026, 12, 6, 9, 0, 0, 0, DateTimeKind.Unspecified),
                             CreatedAt = new DateTime(2026, 12, 3, 12, 0, 0, 0, DateTimeKind.Unspecified),
                             Description = "Drzwi szafy wypadły z zawiasów i nie da się ich zamknąć.",
                             Priority = "Low",
                             ReporterId = 6,
                             ResolvedAt = new DateTime(2026, 12, 5, 10, 0, 0, 0, DateTimeKind.Unspecified),
                             RoomId = 2,
-                            Status = "Closed",
+                            Status = "Resolved",
                             Title = "Uszkodzona szafa w pokoju"
                         },
                         new
@@ -528,9 +524,6 @@ namespace DormTickets.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
-
-                    b.Property<DateTime?>("ClosedAt")
-                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");

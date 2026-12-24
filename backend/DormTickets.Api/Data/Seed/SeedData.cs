@@ -104,12 +104,12 @@ public static class SeedData
             CategoryId = 5, RoomId = 1, ReporterId = 5, AssigneeId = 4, Priority = TicketPriority.Medium, Status = TicketStatus.Resolved,
             CreatedAt = Utc(12, 9, 30), AssignedAt = Utc(12, 10, 15), ResolvedAt = Utc(13, 9, 0)
         },
-        // Closed
+        // Resolved
         new()
         {
             Id = 9, Title = "Uszkodzona szafa w pokoju", Description = "Drzwi szafy wypadły z zawiasów i nie da się ich zamknąć.",
-            CategoryId = 4, RoomId = 2, ReporterId = 6, AssigneeId = 3, Priority = TicketPriority.Low, Status = TicketStatus.Closed,
-            CreatedAt = Utc(3, 12, 0), AssignedAt = Utc(3, 14, 0), ResolvedAt = Utc(5, 10, 0), ClosedAt = Utc(6, 9, 0)
+            CategoryId = 4, RoomId = 2, ReporterId = 6, AssigneeId = 3, Priority = TicketPriority.Low, Status = TicketStatus.Resolved,
+            CreatedAt = Utc(3, 12, 0), AssignedAt = Utc(3, 14, 0), ResolvedAt = Utc(5, 10, 0)
         },
         // Rejected
         new()

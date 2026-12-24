@@ -41,12 +41,13 @@ public class GlobalExceptionHandler : IExceptionHandler
         BadRequestException e => (StatusCodes.Status400BadRequest, "Niepoprawne żądanie", e.Message),
         UnauthorizedException e => (StatusCodes.Status401Unauthorized, "Brak uwierzytelnienia", e.Message),
         ForbiddenException e => (StatusCodes.Status403Forbidden, "Brak dostępu", e.Message),
-        // Errors raised by the stored procedures (THROW 50001-50005); the SQL text is English, so map to Polish here.
+        // Errors raised by the stored procedures (THROW 50001-50006); the SQL text is English, so map to Polish here.
         SqlException e when e.Number == 50001 => (StatusCodes.Status404NotFound, "Nie znaleziono zasobu", "Nie znaleziono zgłoszenia."),
         SqlException e when e.Number == 50002 => (StatusCodes.Status409Conflict, "Konflikt", "Zgłoszenie można przypisać tylko w stanie Nowe lub Przypisane."),
         SqlException e when e.Number == 50003 => (StatusCodes.Status400BadRequest, "Niepoprawne żądanie", "Wskazany użytkownik nie jest pracownikiem obsługi."),
         SqlException e when e.Number == 50004 => (StatusCodes.Status409Conflict, "Konflikt", "Brak dostępnych pracowników do przypisania zgłoszenia."),
-        SqlException e when e.Number == 50005 => (StatusCodes.Status409Conflict, "Konflikt", "Zgłoszenie można zamknąć tylko w statusie Resolved."),
+        SqlException e when e.Number == 50005 => (StatusCodes.Status409Conflict, "Konflikt", "Zgłoszenie można oznaczyć jako rozwiązane tylko w stanie W realizacji."),
+        SqlException e when e.Number == 50006 => (StatusCodes.Status403Forbidden, "Brak dostępu", "Zgłoszenie może rozwiązać tylko przypisany pracownik lub administrator."),
         _ => (StatusCodes.Status500InternalServerError, "Błąd serwera", "Wystąpił nieoczekiwany błąd.")
     };
 }

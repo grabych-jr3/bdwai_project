@@ -6,6 +6,5 @@ public enum TicketStatus
     Assigned,
     InProgress,
     Resolved,
-    Closed,
     Rejected
 }

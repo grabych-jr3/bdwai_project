@@ -9,7 +9,6 @@ public class TicketReportRow
     public string Priority { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public DateTime? ResolvedAt { get; set; }
-    public DateTime? ClosedAt { get; set; }
     public int BuildingId { get; set; }
     public string BuildingName { get; set; } = string.Empty;
     public string RoomNumber { get; set; } = string.Empty;

@@ -101,7 +101,7 @@ public class TicketService : ITicketService
         }
         else if (_currentUser.IsInRole(UserRole.Admin))
         {
-            if (ticket.Status is TicketStatus.Closed or TicketStatus.Rejected)
+            if (IsFinished(ticket.Status))
                 throw new ConflictException($"Zgłoszenia ze statusem {ticket.Status} nie można edytować.");
         }
         else
@@ -145,8 +145,6 @@ public class TicketService : ITicketService
         InputGuard.RequireDefined(newStatus, "Status");
         if (newStatus == TicketStatus.Assigned)
             throw new ConflictException("Do przypisania zgłoszenia użyj endpointu POST /api/tickets/{id}/assign.");
-        if (newStatus == TicketStatus.Closed)
-            throw new ConflictException("Do zamknięcia zgłoszenia użyj endpointu POST /api/tickets/{id}/close.");
 
         var ticket = await FindTrackedAsync(id, ct);
         var oldStatus = ticket.Status;
@@ -165,11 +163,16 @@ public class TicketService : ITicketService
         if (!AllowedTransitions.TryGetValue(oldStatus, out var allowed) || !allowed.Contains(newStatus))
             throw new ConflictException($"Zmiana statusu z {oldStatus} na {newStatus} jest niedozwolona.");
 
-        ticket.Status = newStatus;
         if (newStatus == TicketStatus.Resolved)
-            ticket.ResolvedAt = DateTime.UtcNow;
-
-        await _db.SaveChangesAsync(ct);
+        {
+            // Resolving goes through sp_ResolveTicket, which sets the status and ResolvedAt in one transaction.
+            await _procedures.ResolveAsync(id, _currentUser.UserId, ct);
+        }
+        else
+        {
+            ticket.Status = newStatus;
+            await _db.SaveChangesAsync(ct);
+        }
 
         _logger.LogInformation("Ticket {TicketId} status changed from {OldStatus} to {NewStatus} by user {UserId}",
             id, oldStatus, newStatus, _currentUser.UserId);
@@ -207,19 +210,6 @@ public class TicketService : ITicketService
         return await LoadDetailsAsync(id, ct);
     }
 
-    public async Task<TicketDetailsDto> CloseAsync(int id, CancellationToken ct = default)
-    {
-        var access = await GetAccessInfoAsync(id, ct);
-        var isReporter = _currentUser.IsInRole(UserRole.Resident) && access.ReporterId == _currentUser.UserId;
-        if (!_currentUser.IsInRole(UserRole.Admin) && !isReporter)
-            throw new ForbiddenException("Zgłoszenie może zamknąć tylko administrator lub mieszkaniec, który je zgłosił.");
-
-        await _procedures.CloseAsync(id, ct);
-
-        _logger.LogInformation("Ticket {TicketId} closed by user {UserId}", id, _currentUser.UserId);
-        return await LoadDetailsAsync(id, ct);
-    }
-
     public async Task<List<CommentDto>> GetCommentsAsync(int ticketId, CancellationToken ct = default)
     {
         EnsureCanView(await GetAccessInfoAsync(ticketId, ct));
@@ -250,8 +240,8 @@ public class TicketService : ITicketService
         var author = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == authorId, ct)
             ?? throw new NotFoundException($"Nie znaleziono użytkownika o id {authorId}.");
 
-        if (access.Status == TicketStatus.Closed)
-            throw new ConflictException("Zamknięte zgłoszenie nie może być komentowane.");
+        if (IsFinished(access.Status))
+            throw new ConflictException("Rozwiązanego lub odrzuconego zgłoszenia nie można komentować.");
 
         var comment = new TicketComment
         {
@@ -301,6 +291,10 @@ public class TicketService : ITicketService
             throw new ForbiddenException("Nie masz dostępu do tego zgłoszenia.");
     }
 
+    /// <summary>Resolved and Rejected are final: no edits and no new comments.</summary>
+    private static bool IsFinished(TicketStatus status) =>
+        status is TicketStatus.Resolved or TicketStatus.Rejected;
+
     private static bool IsAvailable(AccessInfo ticket) =>
         ticket.Status == TicketStatus.New && ticket.AssigneeId is null;
 
@@ -334,7 +328,6 @@ public class TicketService : ITicketService
                 t.CreatedAt,
                 t.AssignedAt,
                 t.ResolvedAt,
-                t.ClosedAt,
                 t.Comments
                     .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
                     .Select(c => new CommentDto(

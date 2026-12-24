@@ -26,10 +26,10 @@ public class SqlTicketProcedures : ITicketProcedures
             cancellationToken);
     }
 
-    public async Task CloseAsync(int ticketId, CancellationToken cancellationToken = default)
+    public async Task ResolveAsync(int ticketId, int userId, CancellationToken cancellationToken = default)
     {
         await _db.Database.ExecuteSqlInterpolatedAsync(
-            $"EXEC dbo.sp_CloseTicket @TicketId = {ticketId}",
+            $"EXEC dbo.sp_ResolveTicket @TicketId = {ticketId}, @StaffId = {userId}",
             cancellationToken);
     }
 }

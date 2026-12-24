@@ -26,7 +26,7 @@ public class TicketServiceTests : IDisposable
     private static TicketCreateDto NewTicket(int categoryId = 1) =>
         new("Cieknący kran", "Kran w łazience cieknie od tygodnia.", categoryId, TicketPriority.Medium);
 
-    private async Task<Ticket> AddTicketAsync(TicketStatus status, int roomId = 1, int reporterId = 5)
+    private async Task<Ticket> AddTicketAsync(TicketStatus status, int roomId = 1, int reporterId = 5, int? assigneeId = null)
     {
         var ticket = new Ticket
         {
@@ -35,6 +35,7 @@ public class TicketServiceTests : IDisposable
             CategoryId = 1,
             RoomId = roomId,
             ReporterId = reporterId,
+            AssigneeId = assigneeId,
             Priority = TicketPriority.Low,
             Status = status,
             CreatedAt = DateTime.UtcNow
@@ -88,11 +89,50 @@ public class TicketServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ChangeStatusAsync_NewToClosed_ThrowsConflict()
+    public async Task ChangeStatusAsync_ResolveByAssignee_SetsResolvedAt()
     {
-        var ticket = await AddTicketAsync(TicketStatus.New);
+        var ticket = await AddTicketAsync(TicketStatus.InProgress, assigneeId: 2);
 
-        await Assert.ThrowsAsync<ConflictException>(() => _service.ChangeStatusAsync(ticket.Id, TicketStatus.Closed));
+        var result = await ServiceFor(FakeCurrentUser.Staff(2)).ChangeStatusAsync(ticket.Id, TicketStatus.Resolved);
+
+        Assert.Equal(TicketStatus.Resolved, result.Status);
+        Assert.NotNull(result.ResolvedAt);
+    }
+
+    [Fact]
+    public async Task ChangeStatusAsync_ResolveByOtherStaff_ThrowsForbidden()
+    {
+        var ticket = await AddTicketAsync(TicketStatus.InProgress, assigneeId: 2);
+
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            ServiceFor(FakeCurrentUser.Staff(3)).ChangeStatusAsync(ticket.Id, TicketStatus.Resolved));
+    }
+
+    [Fact]
+    public async Task ChangeStatusAsync_ResolveWhenNotInProgress_ThrowsConflict()
+    {
+        var ticket = await AddTicketAsync(TicketStatus.Assigned, assigneeId: 2);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            ServiceFor(FakeCurrentUser.Staff(2)).ChangeStatusAsync(ticket.Id, TicketStatus.Resolved));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ResolvedTicket_ThrowsConflict()
+    {
+        var ticket = await AddTicketAsync(TicketStatus.Resolved);
+        var dto = new TicketUpdateDto("Nowy tytuł", "Nowy opis testowego zgłoszenia.", 1, TicketPriority.Low);
+
+        await Assert.ThrowsAsync<ConflictException>(() => _service.UpdateAsync(ticket.Id, dto));
+    }
+
+    [Fact]
+    public async Task AddCommentAsync_OnResolvedTicket_ThrowsConflict()
+    {
+        var ticket = await AddTicketAsync(TicketStatus.Resolved);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            _service.AddCommentAsync(ticket.Id, new CommentCreateDto("Komentarz")));
     }
 
     [Fact]
@@ -101,7 +141,7 @@ public class TicketServiceTests : IDisposable
         // Room 1 is in building 1, room 4 in building 2 (seed data).
         var inB1 = await AddTicketAsync(TicketStatus.Rejected, roomId: 1, reporterId: 5);
         await AddTicketAsync(TicketStatus.Rejected, roomId: 4, reporterId: 8);
-        await AddTicketAsync(TicketStatus.Closed, roomId: 1, reporterId: 5);
+        await AddTicketAsync(TicketStatus.Resolved, roomId: 1, reporterId: 5);
 
         var result = await _service.GetAllAsync(new TicketFilter { Status = TicketStatus.Rejected, BuildingId = 1 });
 

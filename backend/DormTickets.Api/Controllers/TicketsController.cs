@@ -42,7 +42,7 @@ public class TicketsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
 
-    /// <summary>Updates title, description, category and priority of an open ticket.</summary>
+    /// <summary>Updates title, description, category and priority of a ticket that is not Resolved or Rejected.</summary>
     [HttpPut("{id:int}")]
     [Authorize(Roles = "Resident,Admin")]
     [ProducesResponseType(typeof(TicketDetailsDto), StatusCodes.Status200OK)]
@@ -63,7 +63,7 @@ public class TicketsController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Changes the status (InProgress, Resolved, Rejected). Assign and close have dedicated endpoints.</summary>
+    /// <summary>Changes the status (InProgress, Resolved, Rejected). Resolving runs sp_ResolveTicket; assigning has a dedicated endpoint.</summary>
     [HttpPatch("{id:int}/status")]
     [Authorize(Roles = "Staff,Admin")]
     [ProducesResponseType(typeof(TicketDetailsDto), StatusCodes.Status200OK)]
@@ -91,15 +91,6 @@ public class TicketsController : ControllerBase
     public async Task<ActionResult<TicketDetailsDto>> Take(int id, CancellationToken ct) =>
         Ok(await _tickets.TakeAsync(id, ct));
 
-    /// <summary>Closes a Resolved ticket.</summary>
-    [HttpPost("{id:int}/close")]
-    [Authorize(Roles = "Resident,Admin")]
-    [ProducesResponseType(typeof(TicketDetailsDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<TicketDetailsDto>> Close(int id, CancellationToken ct) =>
-        Ok(await _tickets.CloseAsync(id, ct));
-
     /// <summary>Lists comments of a ticket in chronological order.</summary>
     [HttpGet("{id:int}/comments")]
     [ProducesResponseType(typeof(List<CommentDto>), StatusCodes.Status200OK)]
@@ -107,7 +98,7 @@ public class TicketsController : ControllerBase
     public async Task<ActionResult<List<CommentDto>>> GetComments(int id, CancellationToken ct) =>
         Ok(await _tickets.GetCommentsAsync(id, ct));
 
-    /// <summary>Adds a comment to a ticket that is not Closed.</summary>
+    /// <summary>Adds a comment to a ticket that is not Resolved or Rejected.</summary>
     [HttpPost("{id:int}/comments")]
     [ProducesResponseType(typeof(CommentDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

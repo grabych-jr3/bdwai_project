@@ -14,7 +14,6 @@ public class Ticket
     public DateTime CreatedAt { get; set; }
     public DateTime? AssignedAt { get; set; }
     public DateTime? ResolvedAt { get; set; }
-    public DateTime? ClosedAt { get; set; }
 
     public Category Category { get; set; } = null!;
     public Room Room { get; set; } = null!;
