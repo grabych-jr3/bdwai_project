@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { errorMessage } from '../api/client'
 import type { UserRole } from '../api/types'
+import { Brand } from '../components/Brand'
 import { ErrorBanner } from '../components/Feedback'
 import { useAuth } from '../context/auth'
 import { roleLabels } from '../labels'
@@ -51,11 +52,12 @@ export function LoginPage() {
   }
 
   return (
-    <div className="login-page">
-      <h1>Logowanie</h1>
-      {notice && !error && <ErrorBanner message={notice} />}
-      {error && <ErrorBanner message={error} />}
+    <div className="auth-page">
+      <Brand />
       <form className="card form" onSubmit={handleSubmit} noValidate>
+        <h1>Logowanie</h1>
+        {notice && !error && <ErrorBanner message={notice} />}
+        {error && <ErrorBanner message={error} />}
         <label className="field">
           E-mail
           <input
@@ -74,51 +76,39 @@ export function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
-        <div>
-          <button className="btn" type="submit" disabled={submitting}>
-            {submitting ? 'Logowanie…' : 'Zaloguj się'}
-          </button>
-        </div>
+        <button className="btn" type="submit" disabled={submitting}>
+          {submitting ? 'Logowanie…' : 'Zaloguj się'}
+        </button>
+        <p className="auth-switch muted">
+          Nie masz konta? <Link to="/register">Zarejestruj się</Link>
+        </p>
       </form>
-
-      <p>
-        Nie masz konta? <Link to="/register">Zarejestruj się</Link>
-      </p>
 
       <div className="card demo-box">
         <h2>Konta demonstracyjne</h2>
         <p className="muted">
           Wspólne hasło wszystkich kont: <code>{DEMO_PASSWORD}</code>. Kliknij e-mail, aby wypełnić formularz.
         </p>
-        <table>
-          <thead>
-            <tr>
-              <th>Użytkownik</th>
-              <th>Rola</th>
-              <th>E-mail</th>
-            </tr>
-          </thead>
-          <tbody>
-            {demoAccounts.map((a) => (
-              <tr key={a.email}>
-                <td>{a.name}</td>
-                <td>{roleLabels[a.role]}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="link-button"
-                    onClick={() => {
-                      setEmail(a.email)
-                      setPassword(DEMO_PASSWORD)
-                    }}
-                  >
-                    {a.email}
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="demo-list">
+          {demoAccounts.map((a) => (
+            <li key={a.email}>
+              <span>
+                <strong>{a.name}</strong>
+                <span className="badge">{roleLabels[a.role]}</span>
+              </span>
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => {
+                  setEmail(a.email)
+                  setPassword(DEMO_PASSWORD)
+                }}
+              >
+                {a.email}
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   )

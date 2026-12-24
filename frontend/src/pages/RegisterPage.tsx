@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { errorMessage, getBuildings, register } from '../api/client'
+import { Brand } from '../components/Brand'
 import { ErrorBanner, SuccessBanner } from '../components/Feedback'
 import { useAuth } from '../context/auth'
 import { useLoad } from '../hooks/useLoad'
@@ -86,22 +87,24 @@ export function RegisterPage() {
 
   if (done) {
     return (
-      <div className="login-page">
-        <h1>Rejestracja</h1>
-        <SuccessBanner message={done} />
-        <p>
+      <div className="auth-page">
+        <Brand />
+        <div className="card">
+          <h1>Rejestracja</h1>
+          <SuccessBanner message={done} />
           <Link to="/login">Wróć do logowania</Link>
-        </p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="login-page">
-      <h1>Rejestracja mieszkańca</h1>
-      {buildings.error && <ErrorBanner message={buildings.error} />}
-      {error && <ErrorBanner message={error} />}
+    <div className="auth-page">
+      <Brand />
       <form className="card form" onSubmit={handleSubmit} noValidate>
+        <h1>Rejestracja mieszkańca</h1>
+        {buildings.error && <ErrorBanner message={buildings.error} />}
+        {error && <ErrorBanner message={error} />}
         <label className="field">
           Imię
           <input value={firstName} onChange={(e) => setFirstName(e.target.value)} maxLength={50} autoComplete="given-name" />
@@ -153,12 +156,10 @@ export function RegisterPage() {
             ))}
           </select>
         </label>
-        <div>
-          <button className="btn" type="submit" disabled={submitting}>
-            {submitting ? 'Wysyłanie…' : 'Zarejestruj się'}
-          </button>
-        </div>
-        <p className="muted">
+        <button className="btn" type="submit" disabled={submitting}>
+          {submitting ? 'Wysyłanie…' : 'Zarejestruj się'}
+        </button>
+        <p className="auth-switch muted">
           Masz już konto? <Link to="/login">Zaloguj się</Link>
         </p>
       </form>

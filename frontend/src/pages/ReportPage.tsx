@@ -10,7 +10,7 @@ import {
 import { PriorityBadge, StatusBadge } from '../components/Badges'
 import { Empty, ErrorBanner, Loading } from '../components/Feedback'
 import { useLoad } from '../hooks/useLoad'
-import { formatDate, formatHours } from '../labels'
+import { formatDate, formatHours, labelFor, statusLabels } from '../labels'
 
 const monthNames = [
   'styczeń',
@@ -127,6 +127,10 @@ function MatrixSection() {
     counts.set(`${cell.buildingId}:${cell.categoryId}`, cell.count)
   }
   const countOf = (buildingId: number, categoryId: number) => counts.get(`${buildingId}:${categoryId}`) ?? 0
+  const maxCount = Math.max(0, ...counts.values())
+  // Heat tint: opacity proportional to the count.
+  const tint = (count: number) =>
+    count > 0 ? { backgroundColor: `rgba(var(--accent-rgb), ${(count / maxCount) * 0.55})` } : undefined
 
   return (
     <div className="card">
@@ -155,7 +159,7 @@ function MatrixSection() {
                   {data.categories.map((c) => {
                     const count = countOf(b.id, c.id)
                     return (
-                      <td key={c.id} className={count === 0 ? 'num matrix-zero' : 'num'}>
+                      <td key={c.id} className={count === 0 ? 'num matrix-zero' : 'num'} style={tint(count)}>
                         {count}
                       </td>
                     )
@@ -214,15 +218,13 @@ export function ReportPage() {
         <>
           <div className="tiles">
             <div className="tile">
-              <div className="value">{s.totalTickets}</div>
               <div className="label">Wszystkie zgłoszenia</div>
+              <div className="value">{s.totalTickets}</div>
             </div>
             {s.byStatus.map((item) => (
               <div className="tile" key={item.status}>
+                <div className="label">{labelFor(statusLabels, item.status)}</div>
                 <div className="value">{item.count}</div>
-                <div className="label">
-                  <StatusBadge status={item.status} />
-                </div>
               </div>
             ))}
           </div>
@@ -233,28 +235,30 @@ export function ReportPage() {
               {s.byBuilding.length === 0 ? (
                 <Empty text="Brak danych" />
               ) : (
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Budynek</th>
-                      <th>Razem</th>
-                      <th className="num">Otwarte</th>
-                      <th className="num">Zamknięte</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {s.byBuilding.map((b) => (
-                      <tr key={b.buildingName}>
-                        <td>{b.buildingName}</td>
-                        <td>
-                          <Bar value={b.total} max={maxBuilding} />
-                        </td>
-                        <td className="num">{b.open}</td>
-                        <td className="num">{b.closed}</td>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Budynek</th>
+                        <th>Razem</th>
+                        <th className="num">Otwarte</th>
+                        <th className="num">Zamknięte</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {s.byBuilding.map((b) => (
+                        <tr key={b.buildingName}>
+                          <td>{b.buildingName}</td>
+                          <td>
+                            <Bar value={b.total} max={maxBuilding} />
+                          </td>
+                          <td className="num">{b.open}</td>
+                          <td className="num">{b.closed}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
 
@@ -263,26 +267,28 @@ export function ReportPage() {
               {s.byCategory.length === 0 ? (
                 <Empty text="Brak danych" />
               ) : (
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Kategoria</th>
-                      <th>Razem</th>
-                      <th className="num">Śr. czas realizacji</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {s.byCategory.map((c) => (
-                      <tr key={c.categoryName}>
-                        <td>{c.categoryName}</td>
-                        <td>
-                          <Bar value={c.total} max={maxCategory} />
-                        </td>
-                        <td className="num">{formatHours(c.avgResolutionHours)}</td>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Kategoria</th>
+                        <th>Razem</th>
+                        <th className="num">Śr. czas realizacji</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {s.byCategory.map((c) => (
+                        <tr key={c.categoryName}>
+                          <td>{c.categoryName}</td>
+                          <td>
+                            <Bar value={c.total} max={maxCategory} />
+                          </td>
+                          <td className="num">{formatHours(c.avgResolutionHours)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>
@@ -292,28 +298,30 @@ export function ReportPage() {
             {s.byStaff.length === 0 ? (
               <Empty text="Brak danych" />
             ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>Pracownik</th>
-                    <th>Razem</th>
-                    <th className="num">W toku</th>
-                    <th className="num">Zakończone</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {s.byStaff.map((x) => (
-                    <tr key={x.assigneeName}>
-                      <td>{x.assigneeName}</td>
-                      <td>
-                        <Bar value={x.activeCount + x.doneCount} max={maxStaff} />
-                      </td>
-                      <td className="num">{x.activeCount}</td>
-                      <td className="num">{x.doneCount}</td>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Pracownik</th>
+                      <th>Razem</th>
+                      <th className="num">W toku</th>
+                      <th className="num">Zakończone</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {s.byStaff.map((x) => (
+                      <tr key={x.assigneeName}>
+                        <td>{x.assigneeName}</td>
+                        <td>
+                          <Bar value={x.activeCount + x.doneCount} max={maxStaff} />
+                        </td>
+                        <td className="num">{x.activeCount}</td>
+                        <td className="num">{x.doneCount}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </>
@@ -322,85 +330,87 @@ export function ReportPage() {
       <MonthlySection />
       <MatrixSection />
 
-      <h2>Zgłoszenia (widok raportowy)</h2>
-      <div className="filters">
-        <select
-          value={buildingId}
-          onChange={(e) => setBuildingId(e.target.value === '' ? '' : Number(e.target.value))}
-          aria-label="Budynek"
-        >
-          <option value="">Wszystkie budynki</option>
-          {buildings.data?.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value === '' ? '' : Number(e.target.value))}
-          aria-label="Kategoria"
-        >
-          <option value="">Wszystkie kategorie</option>
-          {categories.data?.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        <label className="muted">
-          Od: <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label className="muted">
-          Do: <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-        </label>
-      </div>
-
-      {rows.error && <ErrorBanner message={rows.error} />}
-      {rows.loading && !rows.data && <Loading />}
-      {rows.data && rows.data.length === 0 && <Empty text="Brak zgłoszeń" />}
-      {rows.data && rows.data.length > 0 && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Tytuł</th>
-                <th>Status</th>
-                <th>Priorytet</th>
-                <th>Budynek / pokój</th>
-                <th>Kategoria</th>
-                <th>Zgłaszający</th>
-                <th>Przypisany</th>
-                <th>Utworzono</th>
-                <th className="num">Czas realizacji</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.data.map((r) => (
-                <tr key={r.ticketId}>
-                  <td>{r.ticketId}</td>
-                  <td>{r.title}</td>
-                  <td>
-                    <StatusBadge status={r.status} />
-                  </td>
-                  <td>
-                    <PriorityBadge priority={r.priority} />
-                  </td>
-                  <td>
-                    {r.buildingName}, {r.roomNumber}
-                  </td>
-                  <td>{r.categoryName}</td>
-                  <td>{r.reporterName}</td>
-                  <td>{r.assigneeName ?? '—'}</td>
-                  <td>{formatDate(r.createdAt)}</td>
-                  <td className="num">{formatHours(r.resolutionHours)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="card">
+        <h2>Zgłoszenia (widok raportowy)</h2>
+        <div className="filters">
+          <select
+            value={buildingId}
+            onChange={(e) => setBuildingId(e.target.value === '' ? '' : Number(e.target.value))}
+            aria-label="Budynek"
+          >
+            <option value="">Wszystkie budynki</option>
+            {buildings.data?.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={categoryId}
+            onChange={(e) => setCategoryId(e.target.value === '' ? '' : Number(e.target.value))}
+            aria-label="Kategoria"
+          >
+            <option value="">Wszystkie kategorie</option>
+            {categories.data?.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <label className="muted">
+            Od: <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="muted">
+            Do: <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </label>
         </div>
-      )}
+
+        {rows.error && <ErrorBanner message={rows.error} />}
+        {rows.loading && !rows.data && <Loading />}
+        {rows.data && rows.data.length === 0 && <Empty text="Brak zgłoszeń" />}
+        {rows.data && rows.data.length > 0 && (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Tytuł</th>
+                  <th>Status</th>
+                  <th>Priorytet</th>
+                  <th>Budynek / pokój</th>
+                  <th>Kategoria</th>
+                  <th>Zgłaszający</th>
+                  <th>Przypisany</th>
+                  <th>Utworzono</th>
+                  <th className="num">Czas realizacji</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.data.map((r) => (
+                  <tr key={r.ticketId}>
+                    <td>{r.ticketId}</td>
+                    <td>{r.title}</td>
+                    <td>
+                      <StatusBadge status={r.status} />
+                    </td>
+                    <td>
+                      <PriorityBadge priority={r.priority} />
+                    </td>
+                    <td>
+                      {r.buildingName}, {r.roomNumber}
+                    </td>
+                    <td>{r.categoryName}</td>
+                    <td>{r.reporterName}</td>
+                    <td>{r.assigneeName ?? '—'}</td>
+                    <td>{formatDate(r.createdAt)}</td>
+                    <td className="num">{formatHours(r.resolutionHours)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </>
   )
 }

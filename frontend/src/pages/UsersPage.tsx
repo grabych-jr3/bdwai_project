@@ -113,7 +113,11 @@ export function UsersPage() {
                     <td>{u.email}</td>
                     <td>{roleLabels[u.role]}</td>
                     <td>{u.roomLabel ?? '—'}</td>
-                    <td>{u.isApproved ? 'Zatwierdzone' : 'Oczekuje na zatwierdzenie'}</td>
+                    <td>
+                      <span className={u.isApproved ? 'badge status-Resolved' : 'badge status-InProgress'}>
+                        {u.isApproved ? 'Zatwierdzone' : 'Oczekuje na zatwierdzenie'}
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

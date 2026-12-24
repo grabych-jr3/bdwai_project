@@ -13,6 +13,7 @@ import {
 import type { Building } from '../api/types'
 import { ActionMenu } from '../components/ActionMenu'
 import { Empty, ErrorBanner, Loading, SuccessBanner } from '../components/Feedback'
+import { Icon } from '../components/Icon'
 import { useLoad } from '../hooks/useLoad'
 
 const loadBuildings = () => getBuildings()
@@ -167,7 +168,7 @@ export function DictionariesPage() {
             {buildings.loading && !buildings.data && <Loading />}
             {buildings.data && buildings.data.length === 0 && <Empty text="Brak budynków" />}
             {buildings.data?.map((b) => (
-              <div key={b.id} className="comment">
+              <div key={b.id} className="building">
                 <div className="building-head">
                   <div>
                     <strong>{b.name}</strong> <span className="muted">— {b.address}</span>
@@ -193,12 +194,7 @@ export function DictionariesPage() {
                         title="Usuń pokój"
                         onClick={() => handleDeleteRoom(r.id, r.number)}
                       >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M3 6h18" />
-                          <path d="M8 6V4h8v2" />
-                          <path d="M19 6l-1 14H6L5 6" />
-                          <path d="M10 11v6M14 11v6" />
-                        </svg>
+                        <Icon name="trash" size={16} />
                       </button>
                     </li>
                   ))}
