@@ -23,8 +23,8 @@ public class TicketServiceTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private static TicketCreateDto NewTicket(int categoryId = 1, int? reporterId = null) =>
-        new("Cieknący kran", "Kran w łazience cieknie od tygodnia.", categoryId, TicketPriority.Medium, reporterId);
+    private static TicketCreateDto NewTicket(int categoryId = 1) =>
+        new("Cieknący kran", "Kran w łazience cieknie od tygodnia.", categoryId, TicketPriority.Medium);
 
     private async Task<Ticket> AddTicketAsync(TicketStatus status, int roomId = 1, int reporterId = 5)
     {
@@ -61,10 +61,9 @@ public class TicketServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task CreateAsync_WhenReporterIsNotResident_ThrowsBadRequest()
+    public async Task CreateAsync_AsAdmin_ThrowsForbidden()
     {
-        // User 2 is a staff member in the seed data.
-        await Assert.ThrowsAsync<BadRequestException>(() => _service.CreateAsync(NewTicket(reporterId: 2)));
+        await Assert.ThrowsAsync<ForbiddenException>(() => _service.CreateAsync(NewTicket()));
     }
 
     [Fact]

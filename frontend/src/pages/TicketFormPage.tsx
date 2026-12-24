@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { createTicket, errorMessage, getCategories, getTicket, getUsers, updateTicket } from '../api/client'
-import type { TicketPriority, User } from '../api/types'
+import { createTicket, errorMessage, getCategories, getTicket, updateTicket } from '../api/client'
+import type { TicketPriority } from '../api/types'
 import { ErrorBanner, Loading } from '../components/Feedback'
 import { useAuth } from '../context/auth'
 import { useLoad } from '../hooks/useLoad'
@@ -14,7 +14,6 @@ interface FormErrors {
   title?: string
   description?: string
   category?: string
-  reporter?: string
   room?: string
 }
 
@@ -24,22 +23,16 @@ export function TicketFormPage() {
   const isEdit = ticketId !== null
   const navigate = useNavigate()
   const { user } = useAuth()
-  const isAdmin = user?.role === 'Admin'
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [categoryId, setCategoryId] = useState<number | ''>('')
   const [priority, setPriority] = useState<TicketPriority>('Medium')
-  const [reporterId, setReporterId] = useState<number | ''>('')
   const [errors, setErrors] = useState<FormErrors>({})
   const [serverError, setServerError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const categories = useLoad(loadCategories)
-  // The user list is available to administrators only; a resident always reports as themselves.
-  const loadResidents = useCallback(() => (isAdmin ? getUsers('Resident') : Promise.resolve([] as User[])), [isAdmin])
-  const residents = useLoad(loadResidents)
-
   const loadTicket = useCallback(
     () => (ticketId === null ? Promise.resolve(null) : getTicket(ticketId)),
     [ticketId],
@@ -55,18 +48,11 @@ export function TicketFormPage() {
     setPriority(ticket.data.priority)
   }
 
-  const reporter = useMemo(() => {
-    if (!isAdmin) {
-      return user
-    }
-    return residents.data?.find((r) => r.id === reporterId) ?? null
-  }, [isAdmin, user, residents.data, reporterId])
-
   const roomLabel = isEdit
     ? ticket.data
       ? `${ticket.data.buildingName}, pokój ${ticket.data.roomNumber}`
       : ''
-    : (reporter?.roomLabel ?? '')
+    : (user?.roomLabel ?? '')
 
   function validate(): FormErrors {
     const result: FormErrors = {}
@@ -81,12 +67,8 @@ export function TicketFormPage() {
     if (categoryId === '') {
       result.category = 'Wybierz kategorię.'
     }
-    if (!isEdit) {
-      if (isAdmin && reporterId === '') {
-        result.reporter = 'Wybierz zgłaszającego.'
-      } else if (!reporter?.roomId) {
-        result.room = 'Wybrany mieszkaniec nie ma przypisanego pokoju.'
-      }
+    if (!isEdit && !user?.roomId) {
+      result.room = 'Nie masz przypisanego pokoju.'
     }
     return result
   }
@@ -109,13 +91,12 @@ export function TicketFormPage() {
           priority,
         })
         navigate(`/tickets/${ticketId}`)
-      } else if (reporter?.roomId) {
+      } else {
         const created = await createTicket({
           title: title.trim(),
           description: description.trim(),
           categoryId,
           priority,
-          reporterId: isAdmin ? reporter.id : undefined,
         })
         navigate(`/tickets/${created.id}`)
       }
@@ -125,7 +106,7 @@ export function TicketFormPage() {
     }
   }
 
-  const loadError = categories.error ?? residents.error ?? ticket.error
+  const loadError = categories.error ?? ticket.error
   if (isEdit && ticket.loading && !ticket.data) {
     return <Loading />
   }
@@ -136,24 +117,6 @@ export function TicketFormPage() {
       {loadError && <ErrorBanner message={loadError} />}
       {serverError && <ErrorBanner message={serverError} />}
       <form className="card form" onSubmit={handleSubmit} noValidate>
-        {isAdmin && !isEdit && (
-          <label className="field">
-            Zgłaszający (mieszkaniec)
-            <select
-              value={reporterId}
-              onChange={(e) => setReporterId(e.target.value === '' ? '' : Number(e.target.value))}
-            >
-              <option value="">— wybierz —</option>
-              {residents.data?.filter((r) => r.isApproved).map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.fullName}
-                </option>
-              ))}
-            </select>
-            {errors.reporter && <span className="field-error">{errors.reporter}</span>}
-          </label>
-        )}
-
         <div className="field">
           Pokój
           <div className="readonly">{roomLabel || '—'}</div>

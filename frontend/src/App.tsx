@@ -31,7 +31,7 @@ function App() {
             <Route
               path="tickets/new"
               element={
-                <RequireRole roles={['Resident', 'Admin']}>
+                <RequireRole roles={['Resident']}>
                   <TicketFormPage />
                 </RequireRole>
               }

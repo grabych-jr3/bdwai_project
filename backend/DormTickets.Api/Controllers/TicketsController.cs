@@ -30,9 +30,9 @@ public class TicketsController : ControllerBase
     public async Task<ActionResult<TicketDetailsDto>> GetById(int id, CancellationToken ct) =>
         Ok(await _tickets.GetByIdAsync(id, ct));
 
-    /// <summary>Creates a new ticket with status New (resident: own; admin: on behalf of ReporterId). The room comes from the reporter.</summary>
+    /// <summary>Creates a new ticket with status New, reported by the signed-in resident. The room comes from the resident's profile.</summary>
     [HttpPost]
-    [Authorize(Roles = "Resident,Admin")]
+    [Authorize(Roles = "Resident")]
     [ProducesResponseType(typeof(TicketDetailsDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

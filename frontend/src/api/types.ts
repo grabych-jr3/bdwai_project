@@ -143,8 +143,6 @@ export interface TicketCreate {
   description: string
   categoryId: number
   priority: TicketPriority
-  /** Required for an administrator (a resident); ignored for residents. */
-  reporterId?: number
 }
 
 export interface TicketUpdate {

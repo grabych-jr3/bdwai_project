@@ -47,7 +47,7 @@ export function TicketListPage({ scope }: { scope?: 'available' }) {
     <>
       <div className="page-head">
         <h1>{title}</h1>
-        {(role === 'Resident' || role === 'Admin') && (
+        {role === 'Resident' && (
           <button className="btn" onClick={() => navigate('/tickets/new')}>
             Nowe zgłoszenie
           </button>

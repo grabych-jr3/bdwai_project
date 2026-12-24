@@ -53,22 +53,9 @@ public class TicketService : ITicketService
 
     public async Task<TicketDetailsDto> CreateAsync(TicketCreateDto dto, CancellationToken ct = default)
     {
-        int reporterId;
-        if (_currentUser.IsInRole(UserRole.Resident))
-        {
-            if (dto.ReporterId.HasValue && dto.ReporterId.Value != _currentUser.UserId)
-                throw new ForbiddenException("Mieszkaniec może zgłaszać awarie tylko we własnym imieniu.");
-            reporterId = _currentUser.UserId;
-        }
-        else if (_currentUser.IsInRole(UserRole.Admin))
-        {
-            reporterId = dto.ReporterId
-                ?? throw new BadRequestException("Administrator musi wskazać mieszkańca (ReporterId), w imieniu którego tworzy zgłoszenie.");
-        }
-        else
-        {
-            throw new ForbiddenException("Tylko mieszkaniec lub administrator może tworzyć zgłoszenia.");
-        }
+        if (!_currentUser.IsInRole(UserRole.Resident))
+            throw new ForbiddenException("Tylko mieszkaniec może tworzyć zgłoszenia.");
+        var reporterId = _currentUser.UserId;
 
         InputGuard.RequireDefined(dto.Priority, "Priorytet");
         var title = InputGuard.RequireText(dto.Title, "Tytuł", 5, 150);
@@ -79,8 +66,6 @@ public class TicketService : ITicketService
 
         var reporter = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == reporterId, ct)
             ?? throw new NotFoundException($"Nie znaleziono użytkownika o id {reporterId}.");
-        if (reporter.Role != UserRole.Resident)
-            throw new BadRequestException("Zgłoszenie może utworzyć tylko mieszkaniec.");
         if (reporter.RoomId is null)
             throw new BadRequestException("Mieszkaniec nie ma przypisanego pokoju.");
 
@@ -99,8 +84,7 @@ public class TicketService : ITicketService
         _db.Tickets.Add(ticket);
         await _db.SaveChangesAsync(ct);
 
-        _logger.LogInformation("Ticket {TicketId} created by user {UserId} for reporter {ReporterId}",
-            ticket.Id, _currentUser.UserId, ticket.ReporterId);
+        _logger.LogInformation("Ticket {TicketId} created by user {UserId}", ticket.Id, _currentUser.UserId);
         return await LoadDetailsAsync(ticket.Id, ct);
     }
 

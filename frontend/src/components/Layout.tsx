@@ -26,7 +26,6 @@ function navFor(role: UserRole): NavItem[] {
     case 'Admin':
       return [
         { to: '/tickets', label: 'Wszystkie zgłoszenia', end: true },
-        { to: '/tickets/new', label: 'Nowe zgłoszenie' },
         { to: '/report', label: 'Raport' },
         { to: '/users', label: 'Użytkownicy' },
         { to: '/dictionaries', label: 'Słowniki' },

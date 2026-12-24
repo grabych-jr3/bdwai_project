@@ -1,10 +1,13 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Reflection;
+using DormTickets.Api.Controllers;
 using DormTickets.Api.Data;
 using DormTickets.Api.Dtos;
 using DormTickets.Api.Entities;
 using DormTickets.Api.Exceptions;
 using DormTickets.Api.Services;
 using DormTickets.Api.Services.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -48,6 +51,16 @@ public class AuthorizationTests : IDisposable
         _db.Tickets.Add(ticket);
         await _db.SaveChangesAsync();
         return ticket;
+    }
+
+    [Fact]
+    public void CreateEndpoint_IsAllowedForResidentsOnly()
+    {
+        var attribute = typeof(TicketsController)
+            .GetMethod(nameof(TicketsController.Create))!
+            .GetCustomAttribute<AuthorizeAttribute>();
+
+        Assert.Equal("Resident", attribute?.Roles);
     }
 
     [Fact]
